@@ -72,7 +72,7 @@
 			<div class="grid aspect-[2.2/1] grid-cols-[2fr_1fr_1fr] grid-rows-2 gap-1">
 				{#each propertyPhotos.slice(0, 5) as photo, i (photo.id)}
 					<Lightbox.Trigger
-						index={i}
+						itemId={photo.id}
 						class="{i === 0
 							? 'row-span-2'
 							: ''} block cursor-pointer border-none bg-transparent p-0 {triggerFocusClass} {heroCornerClass[
@@ -174,9 +174,9 @@
 			<div>
 				<h3 class="mb-4 text-xl font-semibold tracking-tight">All Photos</h3>
 				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
-					{#each propertyPhotos.slice(5) as photo, i (photo.id)}
+					{#each propertyPhotos.slice(5) as photo (photo.id)}
 						<Lightbox.Trigger
-							index={i + 5}
+							itemId={photo.id}
 							crossfade="both"
 							class="block rounded-lg bg-transparent p-0 {triggerFocusClass}"
 						>

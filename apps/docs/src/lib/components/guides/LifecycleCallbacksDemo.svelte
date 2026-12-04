@@ -27,11 +27,15 @@
 	<Lightbox.Root
 		onOpenChange={(open) => push('onOpenChange', String(open))}
 		onOpenChangeComplete={(open) => push('onOpenChangeComplete', String(open))}
-		onValueChange={(value, { source }) => push('onValueChange', `index=${value} source=${source}`)}
+		onValueChange={(itemId, { index, source }) =>
+			push('onValueChange', `itemId=${itemId} index=${index} source=${source}`)}
 	>
 		<TriggerGrid>
-			{#each lightboxImages as img, i (img.src)}
-				<Lightbox.Trigger index={i} class="block overflow-hidden rounded-2xl {triggerFocusClass}">
+			{#each lightboxImages as img (img.id)}
+				<Lightbox.Trigger
+					itemId={img.id}
+					class="block overflow-hidden rounded-2xl {triggerFocusClass}"
+				>
 					<TriggerImage src={img.thumb} alt={img.alt} />
 				</Lightbox.Trigger>
 			{/each}

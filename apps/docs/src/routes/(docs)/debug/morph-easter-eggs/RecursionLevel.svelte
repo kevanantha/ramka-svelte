@@ -33,7 +33,7 @@
 	import * as Lightbox from 'ramka-svelte/lightbox';
 	import CardTrigger from './CardTrigger.svelte';
 	import EggViewer from './EggViewer.svelte';
-	import SoloSlide from './SoloSlide.svelte';
+	import SoloSlide, { SOLO_ITEM_ID } from './SoloSlide.svelte';
 	import RecursionLevel from './RecursionLevel.svelte';
 
 	let { depth }: { depth: number } = $props();
@@ -47,7 +47,7 @@
 		<CardTrigger crossfade="both" />
 	{:else}
 		<Lightbox.Trigger
-			index={0}
+			itemId={SOLO_ITEM_ID}
 			aria-label="Open lightbox level {depth}"
 			class="pointer-events-auto block shrink-0 overflow-hidden shadow-lg ring-1 ring-white/30 transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 {level.thumbClass}"
 		>

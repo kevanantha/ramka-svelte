@@ -31,7 +31,8 @@
 <script lang="ts" module>
 	/** Item shape for the Gallery: pass the real intrinsic pixel size. */
 	export type LightboxItem = {
-		id?: string | number;
+		/** Stable id for this photo — becomes the Item's `itemId`; Triggers open it by this id. */
+		id: string;
 		src: string;
 		thumb: string;
 		alt: string;
@@ -364,7 +365,7 @@
 					? `--lb-snug-ratio-start: ${itemAspectRatio(items[0]!)}; --lb-snug-ratio-end: ${itemAspectRatio(items[items.length - 1]!)}`
 					: undefined}
 			>
-				{#each items as item, i (item.id ?? i)}
+				{#each items as item, i (item.id)}
 					<Lightbox.Slide
 						data-slot="lightbox-slide"
 						class={[slideClass, snug ? snugSlideClass : 'px-(--lb-inset-inline)']}
@@ -375,6 +376,7 @@
 						<Lightbox.Item
 							data-slot="lightbox-item"
 							index={i}
+							itemId={item.id}
 							caption={item.caption ?? item.alt}
 							class={snug ? snugItemClass : undefined}
 							aria-roledescription="slide"
@@ -496,7 +498,7 @@
 						class="flex w-max items-center gap-2.5"
 						aria-label="Photo thumbnails"
 					>
-						{#each items as item, i (item.id ?? i)}
+						{#each items as item, i (item.id)}
 							<Lightbox.Thumbnail data-slot="lightbox-thumbnail" class={thumbnailClass} index={i}>
 								<img src={item.thumb} alt={item.alt} draggable="false" />
 							</Lightbox.Thumbnail>

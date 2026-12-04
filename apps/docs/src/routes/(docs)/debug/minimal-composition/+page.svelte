@@ -266,7 +266,9 @@
 	const AUDITED_ATTRIBUTES = ['data-disabled', 'data-active', 'data-active-index'];
 
 	let open = $state(false);
-	let value = $state(0);
+	// The image URL doubles as the item id.
+	let value = $state(lightboxImages[0]!.src);
+	const activeIndex = $derived(lightboxImages.findIndex((photo) => photo.src === value));
 	let audit = $state<Audit | null>(null);
 	/** When a trigger first saw hover, focus or a press. */
 	let firstIntentAt: number | null = null;
@@ -299,7 +301,7 @@
 			audit = null;
 			return;
 		}
-		const index = value;
+		const index = activeIndex;
 		let frame = 0;
 		const schedule = () => {
 			cancelAnimationFrame(frame);
@@ -463,7 +465,7 @@
 		<div class="grid grid-cols-3 gap-3 sm:grid-cols-6">
 			{#each lightboxImages as photo, i (photo.src)}
 				<Lightbox.Trigger
-					index={i}
+					itemId={photo.src}
 					class="overflow-hidden rounded-lg outline-offset-2 focus-visible:outline-2 focus-visible:outline-sky-500"
 				>
 					{#snippet children({ image })}
@@ -498,7 +500,7 @@
 						<Lightbox.Slide
 							class="h-full min-w-full flex-[0_0_100%] px-4 pt-16 pb-24 sm:px-20 sm:pt-20"
 						>
-							<Lightbox.Item index={i}>
+							<Lightbox.Item index={i} itemId={photo.src}>
 								<Lightbox.Zoom>
 									<Lightbox.Media width={photo.width} height={photo.height}>
 										<!-- draggable="false" is required: the Zoom host sets

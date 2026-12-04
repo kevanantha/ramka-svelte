@@ -62,10 +62,10 @@
 	]}
 >
 	<div class="columns-3 gap-2 md:columns-4 md:gap-3">
-		{#each visible as img, i (img.src)}
+		{#each visible as img, i (img.id)}
 			{@const isStack = i === lastIndex}
 			<Lightbox.Trigger
-				index={i}
+				itemId={img.id}
 				crossfade={isStack ? 'both' : undefined}
 				aria-label={isStack ? `Show ${hidden.length} more photos` : undefined}
 				class="mb-2 block w-full scroll-my-12 break-inside-avoid overflow-hidden rounded-lg bg-neutral-100 p-0 md:mb-3 md:rounded-xl dark:bg-neutral-900 {img.breakClass} {triggerFocusClass}"
@@ -104,5 +104,6 @@
 		backdrop="solid"
 		slidesLayout="snug"
 		layoutToggle
+		thumbnails="always"
 	/>
 </Lightbox.Root>

@@ -11,6 +11,7 @@
 
 	const figures: EditorialItem[] = [
 		{
+			id: 'harbor',
 			src: '/photos/edit-harbor.jpg',
 			thumb: '/photos/edit-harbor-thumb.jpg',
 			alt: 'The old harbor at dawn, boats resting in still water',
@@ -20,6 +21,7 @@
 			height: 1000
 		},
 		{
+			id: 'nets',
 			src: '/photos/edit-nets.jpg',
 			thumb: '/photos/edit-nets-thumb.jpg',
 			alt: 'Fishing nets stacked on the pier',
@@ -29,6 +31,7 @@
 			height: 1400
 		},
 		{
+			id: 'market',
 			src: '/photos/edit-market.jpg',
 			thumb: '/photos/edit-market-thumb.jpg',
 			alt: 'The near-empty fish market hall in the early morning',
@@ -40,11 +43,10 @@
 	];
 </script>
 
-{#snippet figure(index: number, className?: string)}
-	{@const item = figures[index]!}
+{#snippet figure(item: EditorialItem, className?: string)}
 	<figure class={className}>
 		<Lightbox.Trigger
-			{index}
+			itemId={item.id}
 			class="elb-trigger block w-full scroll-my-5 overflow-hidden rounded-lg bg-transparent p-0"
 		>
 			{#snippet children({ image })}
@@ -96,7 +98,7 @@
 			weather; now, on most mornings, only three engines cough to life along the whole quay.
 		</p>
 
-		{@render figure(0, 'mt-6')}
+		{@render figure(figures[0]!, 'mt-6')}
 
 		<p class="mt-6 text-[15px] leading-7 text-neutral-700 dark:text-neutral-300">
 			Ask anyone here when it changed and they will not name a year. The harbor emptied the way
@@ -105,8 +107,8 @@
 		</p>
 
 		<div class="mt-6 grid grid-cols-2 gap-4">
-			{@render figure(1)}
-			{@render figure(2)}
+			{@render figure(figures[1]!)}
+			{@render figure(figures[2]!)}
 		</div>
 
 		<Gallery items={figures} ariaLabel="Article photographs" />

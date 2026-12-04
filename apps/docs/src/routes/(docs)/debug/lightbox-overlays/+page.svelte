@@ -78,9 +78,9 @@
 
 	<Lightbox.Root>
 		<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-			{#each slides.slice(0, TRIGGER_COUNT) as item, i (item.id)}
+			{#each slides.slice(0, TRIGGER_COUNT) as item (item.id)}
 				<Lightbox.Trigger
-					index={i}
+					itemId={item.id}
 					class="lb-trigger block overflow-hidden rounded-[0.625rem] border border-neutral-300 bg-neutral-100 p-0 dark:border-neutral-700 dark:bg-neutral-800"
 				>
 					{#snippet children({ image })}
@@ -120,7 +120,7 @@
 								class={['lb-slide', snug && 'lb-slide-snug']}
 								style={snug ? `--lb-snug-ratio: ${ratio(item)}` : undefined}
 							>
-								<Lightbox.Item index={i} caption={item.caption}>
+								<Lightbox.Item index={i} itemId={item.id} caption={item.caption}>
 									<Lightbox.Zoom maxZoom={6}>
 										<Lightbox.Media class="lb-media" width={item.width} height={item.height}>
 											<img

@@ -95,7 +95,8 @@
 			nextPage = page + 1;
 			pending = false;
 			loading = false;
-			// Append-only: existing indices (and snap offsets) never move.
+			// Append-only: existing snap offsets never move. Each photo keeps its
+			// own id, so the open viewer stays on the same photo either way.
 			photos = [...photos, ...nextPhotos];
 		});
 	}
@@ -121,9 +122,10 @@
 
 	// Viewer pagination: onValueChange fires for every navigation source
 	// (swipe, arrow keys, Previous/Next and the opening trigger), so nearing
-	// the end by any route requests the next page.
-	function handleValueChange(value: number) {
-		if (value >= photos.length - LOAD_AHEAD) loadMore();
+	// the end by any route requests the next page. The value is the photo's
+	// id; `details.index` is its position in the list.
+	function handleValueChange(_photoId: string, details: { index: number }) {
+		if (details.index >= photos.length - LOAD_AHEAD) loadMore();
 	}
 </script>
 
@@ -158,9 +160,9 @@
 		<!-- Every tile is a Trigger; new pages render new tiles AND new slides
 		     from the same array, so the viewer and the feed can never drift. -->
 		<div class="grid grid-cols-3 gap-0.5 md:grid-cols-4 lg:grid-cols-5">
-			{#each photos as photo, i (photo.id)}
+			{#each photos as photo (photo.id)}
 				<Lightbox.Trigger
-					index={i}
+					itemId={photo.id}
 					class="relative block aspect-square cursor-pointer overflow-hidden bg-transparent p-0 md:scroll-mt-16 {triggerFocusClass}"
 				>
 					{#snippet children({ image })}
@@ -213,6 +215,7 @@
 						<Lightbox.Slide class="lightbox-demo-slide-pad h-full">
 							<Lightbox.Item
 								index={i}
+								itemId={photo.id}
 								aria-roledescription="slide"
 								aria-label="{i + 1} of {photos.length}"
 							>
@@ -222,7 +225,7 @@
 										height={photo.height}
 										class="overflow-hidden rounded-none md:rounded-lg"
 									>
-										<!-- No blur placeholder: every index has a trigger thumb,
+										<!-- No blur placeholder: every photo has a trigger thumb,
 										     so Ramka bridges the open. -->
 										<img
 											src={photo.src}

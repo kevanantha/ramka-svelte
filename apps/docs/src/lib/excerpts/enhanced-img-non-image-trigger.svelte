@@ -7,7 +7,7 @@
 </script>
 
 <Lightbox.Root>
-	<Lightbox.Trigger index={0} crossfade="both">
+	<Lightbox.Trigger itemId="portrait" crossfade="both">
 		<div class="flex size-16 items-center justify-center rounded-full bg-sky-700 text-white">
 			AC
 		</div>
@@ -18,7 +18,7 @@
 		<Lightbox.Content>
 			<Lightbox.Slides>
 				<Lightbox.Slide>
-					<Lightbox.Item index={0}>
+					<Lightbox.Item index={0} itemId="portrait">
 						<Lightbox.Zoom>
 							<Lightbox.Media width={photo.img.w} height={photo.img.h}>
 								<enhanced:img

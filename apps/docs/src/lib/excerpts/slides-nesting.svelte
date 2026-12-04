@@ -12,7 +12,7 @@
 			<Lightbox.Slides preload={1}>
 				{#each items as item, i (item.id)}
 					<Lightbox.Slide>
-						<Lightbox.Item index={i}>
+						<Lightbox.Item index={i} itemId={item.id}>
 							<Lightbox.Zoom>
 								<Lightbox.Media>
 									<img src={item.src} alt={item.alt} />

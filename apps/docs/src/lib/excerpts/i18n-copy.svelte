@@ -27,6 +27,7 @@
 						     the index and the count already. -->
 						<Lightbox.Item
 							index={i}
+							itemId={item.id}
 							aria-roledescription={t('viewer.slide')}
 							aria-label={t('viewer.position', { current: i + 1, total: items.length })}
 						>

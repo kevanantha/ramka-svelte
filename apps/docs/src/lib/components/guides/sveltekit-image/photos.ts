@@ -20,8 +20,9 @@ export const c: DemoPhoto = { photo: photoC, lqip: lqipC };
 export const d: DemoPhoto = { photo: photoD, lqip: lqipD };
 
 /** LightboxGallery item for a demo photo (the full-size file is the thumb too). */
-export function galleryItem({ photo }: DemoPhoto, alt: string, caption = '') {
+export function galleryItem(id: string, { photo }: DemoPhoto, alt: string, caption = '') {
 	return {
+		id,
 		src: photo.img.src,
 		thumb: photo.img.src,
 		width: photo.img.w,

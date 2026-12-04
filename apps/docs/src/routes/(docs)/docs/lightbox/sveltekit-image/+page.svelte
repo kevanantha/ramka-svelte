@@ -51,8 +51,8 @@
 			<code class="text-xs">&lt;enhanced:img&gt;</code> has no built-in blur, so these demos paint a
 			tiny inlined LQIP (<code class="text-xs">?w=8&amp;format=webp&amp;inline</code>) behind the
 			image with the same blur filter as next/image — a two-line helper you can copy from the
-			samples. Decide <strong class={strong}>per item index</strong>, not per gallery. Ramka paints
-			an open bridge only when that index has a registered trigger image (the
+			samples. Decide <strong class={strong}>per item</strong>, not per gallery. Ramka paints an
+			open bridge only when that item has a registered trigger image (the
 			<code class="text-xs">image</code> attachment).
 		</p>
 		<div class="overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-800">
@@ -87,7 +87,7 @@
 					</tr>
 					<tr>
 						<td class="px-3 py-2 text-neutral-700 dark:text-neutral-300">
-							Lightbox image, index <em>has</em> a trigger image (<code class="text-xs">image</code>
+							Lightbox image, item <em>has</em> a trigger image (<code class="text-xs">image</code>
 							attachment)
 						</td>
 						<td class="px-3 py-2">No</td>
@@ -100,7 +100,7 @@
 					</tr>
 					<tr>
 						<td class="px-3 py-2 text-neutral-700 dark:text-neutral-300">
-							Lightbox image, index has <em>no</em> trigger image
+							Lightbox image, item has <em>no</em> trigger image
 						</td>
 						<td class="px-3 py-2">Yes</td>
 						<td class="px-3 py-2">
@@ -139,8 +139,8 @@
 
 	<DocsSection id="dont" title="Don’t">
 		<p>
-			A blur LQIP on a lightbox image whose index has a trigger image covers Ramka’s bridge while
-			the full image loads.
+			A blur LQIP on a lightbox image whose item has a trigger image covers Ramka’s bridge while the
+			full image loads.
 		</p>
 		<DocsDemo excerpt={enhancedImgDont}>
 			<TriggerBlurDemo kind="dont" />
@@ -149,14 +149,14 @@
 
 	<DocsSection id="no-trigger-image" title="No trigger image">
 		<p>
-			If an index has no trigger <code class="text-xs">image</code> attachment, Ramka has nothing to paint.
+			If an item has no trigger <code class="text-xs">image</code> attachment, Ramka has nothing to paint.
 			Use a destination blur LQIP for those items only — not for siblings that still have a trigger image.
 		</p>
 
 		<h3 class="mt-8 text-sm font-semibold text-neutral-900 dark:text-neutral-100">+N extras</h3>
 		<p class="mt-2">
-			Open the +N tile, then swipe past the triggered photos. Overflow slides show the LQIP; indexes
-			0–1 stay on Ramka’s trigger-image bridge. Close uses
+			Open the +N tile, then swipe past the triggered photos. Overflow slides show the LQIP; the
+			first two photos stay on Ramka’s trigger-image bridge. Close uses
 			<DocsLink href="{pages.viewTransitions.href}#morph-to">morphTo="closest"</DocsLink>.
 		</p>
 		<div class="mt-4">
@@ -181,9 +181,7 @@
 
 	<DocsSection id="checklist" title="Checklist">
 		<ul class="list-disc space-y-2 pl-5">
-			<li>
-				Per index: trigger image → no destination blur; no trigger image → destination blur OK
-			</li>
+			<li>Per item: trigger image → no destination blur; no trigger image → destination blur OK</li>
 			<li>
 				Match Media <code class="text-xs">width</code>/<code class="text-xs">height</code> to the
 				image source aspect (<code class="text-xs">photo.img.w</code> /

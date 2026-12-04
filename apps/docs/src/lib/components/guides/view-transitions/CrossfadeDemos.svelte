@@ -93,9 +93,9 @@
 		<Lightbox.Root>
 			<!-- Square trigger boxes vs landscape gallery items — same 3∶2 sources. -->
 			<div class="grid max-w-md grid-cols-3 gap-2">
-				{#each photos as img, i (img.src)}
+				{#each photos as img (img.id)}
 					<Lightbox.Trigger
-						index={i}
+						itemId={img.id}
 						class="block aspect-square overflow-hidden rounded-lg bg-transparent p-0 {triggerFocusClass}"
 					>
 						{#snippet children({ image })}
@@ -126,15 +126,15 @@
 			Open dissolves the overlay/+N tile into a clean photo. Close from a photo without a thumb uses
 			<code class={code}>morphTo="closest"</code>.
 		</p>
-		<!-- Indexes beyond the last trigger close to the nearest one. -->
+		<!-- Items without a trigger close to the nearest one. -->
 		<Lightbox.Root morphTo="closest">
 			<div class="grid max-w-sm grid-cols-2 gap-0.5">
-				{#each album.slice(0, visible) as img, i (img.src)}
+				{#each album.slice(0, visible) as img, i (img.id)}
 					{@const isOverlay = i === visible - 1 && extras > 0}
 					<!-- Radius must live on the morph target (not only an outer clip), or the
 					     VT can't interpolate it into the destination's rounded-lg. -->
 					<Lightbox.Trigger
-						index={i}
+						itemId={img.id}
 						crossfade={isOverlay ? 'both' : undefined}
 						class="block overflow-hidden bg-transparent p-0 {triggerFocusClass} {i === 0
 							? 'rounded-l-xl'
@@ -179,10 +179,10 @@
 		</p>
 		<Lightbox.Root>
 			<ul class="flex flex-wrap gap-6">
-				{#each team as person, i (person.name)}
+				{#each team as person (person.photo.id)}
 					<li class="flex w-20 flex-col items-center gap-2">
 						<Lightbox.Trigger
-							index={i}
+							itemId={person.photo.id}
 							crossfade="both"
 							class="size-16 overflow-hidden rounded-full bg-transparent p-0 {triggerFocusClass}"
 						>
@@ -220,7 +220,7 @@
 			onOpenChangeComplete={(open) => (readyToPlay = open)}
 		>
 			<Lightbox.Trigger
-				index={0}
+				itemId="trailer"
 				crossfade="close"
 				class="group block w-40 bg-transparent p-0 {triggerFocusClass}"
 			>
@@ -252,6 +252,7 @@
 				items={[
 					{
 						...trailer.poster,
+						id: 'trailer',
 						caption: trailer.title,
 						width: trailer.width,
 						height: trailer.height

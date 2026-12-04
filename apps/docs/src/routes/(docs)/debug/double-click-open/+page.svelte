@@ -51,8 +51,8 @@
 		</h1>
 		<p class="mt-3 max-w-2xl text-base leading-relaxed text-neutral-600 dark:text-neutral-400">
 			Custom open gestures use <code class="text-sm">Lightbox.createHandle()</code> and
-			<code class="text-sm">handle.open(index, {'{ triggerId }'})</code> — not overlays or synthetic
-			clicks. Each tile keeps a real <code class="text-sm">Lightbox.Trigger</code>
+			<code class="text-sm">handle.open(itemId)</code> — not overlays or synthetic clicks. Each tile
+			keeps a real <code class="text-sm">Lightbox.Trigger</code>
 			as the single-pointer control (WCAG 2.5.1); double-click on the preview is an optional pointer shortcut.
 		</p>
 	</header>
@@ -69,7 +69,7 @@
 				Each <strong class="font-medium text-neutral-800 dark:text-neutral-200">Open …</strong>
 				button opens on single click, Enter, and Space
 			</li>
-			<li>Closing returns focus to the Open button that owns that tile's trigger id</li>
+			<li>Closing returns focus to the Open button of the photo you closed on</li>
 			<li>Touch / single-tap users can open via the Open button (no double-click required)</li>
 		</ul>
 	</section>
@@ -102,8 +102,8 @@
 
 	<Lightbox.Root {handle} loop morphTo="closest" viewTransition>
 		<div class="grid max-w-lg grid-cols-2 gap-4 sm:grid-cols-3">
-			{#each PHOTOS as item, i (item.id)}
-				<DoubleClickTile {handle} photo={item} index={i} />
+			{#each PHOTOS as item (item.id)}
+				<DoubleClickTile {handle} photo={item} />
 			{/each}
 		</div>
 		<p class="mt-3 text-xs text-neutral-500">
@@ -126,7 +126,7 @@
 				>
 					{#each PHOTOS as item, i (item.id)}
 						<Lightbox.Slide class="lightbox-demo-slide-pad h-full">
-							<Lightbox.Item index={i} caption={item.caption ?? item.alt}>
+							<Lightbox.Item index={i} itemId={item.id} caption={item.caption ?? item.alt}>
 								<Lightbox.Zoom maxZoom={4}>
 									<Lightbox.Media
 										width={item.width}

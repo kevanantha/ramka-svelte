@@ -16,25 +16,26 @@
 	import LightboxGallery from '#lib/components/LightboxGallery.svelte';
 	import { EXAMPLE_BASE_PATH, interceptedPhotos } from './photos';
 
-	let { initialIndex }: { initialIndex: number } = $props();
+	let { initialPhotoId }: { initialPhotoId: string } = $props();
 
-	// No index has a trigger image, so Ramka has nothing to bridge from: the
+	// No item has a trigger image, so Ramka has nothing to bridge from: the
 	// destination blur is the only loading placeholder and belongs on every
 	// item.
 	const items = interceptedPhotos.map((photo) => ({ ...photo, destinationBlur: true }));
+	const photoIds = interceptedPhotos.map((photo) => photo.id);
 
 	// Local `open` so a close gesture (Escape, ✕, pull to dismiss) plays the
 	// skin's fade BEFORE the history entry goes: popping first would yank the
 	// viewer out of the DOM mid-frame. Browser Back does exactly that, with
 	// no exit animation, which is unavoidable in this pattern.
 	let open = $state(true);
-	let index = $state(untrack(() => initialIndex));
+	let photoId = $state(untrack(() => initialPhotoId));
 
 	// Swipes REPLACE the current entry with the new photo URL: no history
 	// spam, and the grid entry underneath stays, so one Back always closes the
 	// viewer. A shallow navigation, so this component stays mounted.
-	function handleValueChange(nextIndex: number) {
-		void goto(`${EXAMPLE_BASE_PATH}/photos/${interceptedPhotos[nextIndex]!.id}`, {
+	function handleValueChange(nextPhotoId: string) {
+		void goto(`${EXAMPLE_BASE_PATH}/photos/${nextPhotoId}`, {
 			shallow: true,
 			replace: true
 		});
@@ -48,21 +49,21 @@
 	}
 </script>
 
-<!-- The Root mounts already open; `count` covers the render before the items
+<!-- The Root mounts already open; `itemIds` covers the render before the items
      register, so the counter never reads "n of 0", and the caption fallback
      covers the same window. -->
 <Lightbox.Root
 	bind:open
-	bind:value={index}
+	bind:value={photoId}
 	onValueChange={handleValueChange}
 	onOpenChangeComplete={handleOpenChangeComplete}
-	count={interceptedPhotos.length}
+	itemIds={photoIds}
 	loop
 >
 	<LightboxGallery
 		{items}
 		ariaLabel="Gallery photos"
 		backdrop="solid"
-		captionFallback={interceptedPhotos[index]?.caption}
+		captionFallback={interceptedPhotos.find((photo) => photo.id === photoId)?.caption}
 	/>
 </Lightbox.Root>

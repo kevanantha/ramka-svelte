@@ -141,12 +141,12 @@
 				style:grid-template-columns="repeat({columns}, minmax(0, 1fr))"
 				style:view-transition-name="photos-grid"
 			>
-				{#each photos as photo, i (photo.id)}
+				{#each photos as photo (photo.id)}
 					<!-- scroll-margin clears the sticky toolbar so scrollTriggerIntoView
 					     doesn't tuck a tile under it (md+; on mobile the document's
 					     scroll-padding covers the docs nav). -->
 					<Lightbox.Trigger
-						index={i}
+						itemId={photo.id}
 						class="relative block aspect-square cursor-pointer overflow-hidden bg-transparent p-0 md:scroll-mt-16 {triggerFocusClass}"
 					>
 						{#snippet children({ image })}
@@ -184,7 +184,7 @@
 						height={photo.height}
 						class="overflow-hidden rounded-none md:rounded-lg"
 					>
-						<!-- No placeholder: every index has a trigger thumb, so Ramka
+						<!-- No placeholder: every photo has a trigger thumb, so Ramka
 						     owns the open bridge. -->
 						<img
 							src={photo.src}

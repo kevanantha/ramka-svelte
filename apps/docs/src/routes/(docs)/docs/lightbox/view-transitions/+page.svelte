@@ -146,11 +146,9 @@
 			</li>
 		</ul>
 		<p>
-			Keep trigger and item images on <code class="text-xs">object-fit: cover</code> (or the same
-			fit) so crops stay coherent. Put border-radius on the morph target itself — the library
-			interpolates
-			<code class="text-xs">--lightbox-morph-border-radius-from/to</code> on
-			<code class="text-xs">&lt;html&gt;</code>.
+			Keep trigger and item images on <code class="text-xs">object-fit: cover</code> (or the same fit)
+			so crops stay coherent. Put border-radius on the morph target itself — the library reads it from
+			the trigger and item and animates the morph group's corners between them.
 		</p>
 		<DocsDemo excerpt={crossfadeBoth}>
 			<CrossfadeDemos />
@@ -161,16 +159,16 @@
 		<p>Picks which trigger receives the <em>close</em> morph:</p>
 		<ul class="list-disc space-y-2 pl-5">
 			<li>
-				<code class="text-xs">active</code> (default) — trigger for the current active index. No morph
-				if that index has no trigger.
+				<code class="text-xs">active</code> (default) — the trigger for the active item. No morph if that
+				item has no trigger.
 			</li>
 			<li>
 				<code class="text-xs">origin</code> — always the trigger that opened the lightbox (one tile opens
 				many items).
 			</li>
 			<li>
-				<code class="text-xs">closest</code> — active index if registered, otherwise the nearest registered
-				trigger.
+				<code class="text-xs">closest</code> — the active item's trigger if registered, otherwise the
+				nearest registered trigger.
 			</li>
 		</ul>
 		<DocsDemo excerpt={morphToClosest}>
@@ -185,7 +183,8 @@
 		</p>
 		<ul class="list-disc space-y-2 pl-5">
 			<li>
-				<code class="text-xs">onChange</code> — scroll to the active trigger as the index changes (preemptive).
+				<code class="text-xs">onChange</code> — scroll to the active trigger as the active item changes
+				(preemptive).
 			</li>
 			<li>
 				<code class="text-xs">onOpenComplete</code> — reposition once open settles (invisible under
@@ -211,10 +210,8 @@
 		<p>
 			Prefer
 			<DocsLink href={api.createHandle}>createHandle()</DocsLink>:
-			<code class="text-xs">open(index, {'{ triggerId }'})</code> associates a Trigger that declared
-			that <code class="text-xs">id</code> so the open morph can use that element. Without a
-			registered trigger (or <code class="text-xs">triggerId</code>), the open falls back to the
-			fade path. Trigger clicks still morph. Demo:
+			<code class="text-xs">open(itemId)</code> morphs from that item's mounted Trigger, if it has
+			one. Without one, the open falls back to the fade path. Trigger clicks still morph. Demo:
 			<DocsLink href="{pages.stateLifecycle.href}#imperative"
 				>State & lifecycle → Imperative API</DocsLink
 			>.
@@ -241,7 +238,6 @@
 				<code class="text-xs">crossfade</code> is active for this phase; absent for hard-cut)
 			</li>
 			<li>
-				<code class="text-xs">--lightbox-morph-border-radius-from/to</code>,
 				<code class="text-xs">--lightbox-morph-old/new-opacity</code>
 			</li>
 			<li>
@@ -324,9 +320,8 @@
 			</li>
 			<li>
 				<strong class={strong}>Morph group</strong>
-				— clipping + border-radius interpolation (put radius on the morph target element; JS writes
-				<code class="text-xs">--lightbox-morph-border-radius-from/to</code>), timed by the active
-				preset.
+				— clipping + border-radius interpolation (put radius on the morph target element), timed by the
+				active preset.
 			</li>
 			<li>
 				<strong class={strong}>Snapshots</strong>

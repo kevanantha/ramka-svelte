@@ -16,7 +16,7 @@
 		<Lightbox.Content class="fixed inset-0 flex flex-col">
 			<Lightbox.Slides class="flex-1">
 				<Lightbox.Slide class="h-full p-8">
-					<Lightbox.Item index={0}>
+					<Lightbox.Item index={0} itemId="photo">
 						<!-- Zoom fills the Slide content box; pad the Slide for chrome insets. -->
 						<Lightbox.Zoom>
 							<Lightbox.Media {width} {height}>

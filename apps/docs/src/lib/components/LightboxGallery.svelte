@@ -163,7 +163,7 @@
 					? `--lightbox-snug-ratio-start: ${ratio(items[0]!)}; --lightbox-snug-ratio-end: ${ratio(items[items.length - 1]!)};`
 					: undefined}
 			>
-				{#each items as item, i (item.id ?? item.src)}
+				{#each items as item, i (item.id)}
 					<Lightbox.Slide
 						class={snug
 							? 'lightbox-demo-slide-snug lightbox-demo-slide-pad z-0 h-full'
@@ -174,6 +174,7 @@
 						     item is a tabpanel already named by its thumbnail tab. -->
 						<Lightbox.Item
 							index={i}
+							itemId={item.id}
 							caption={item.caption}
 							aria-roledescription="slide"
 							aria-label={showStrip ? undefined : `${i + 1} of ${items.length}`}
@@ -281,7 +282,7 @@
 					]}
 				>
 					<Lightbox.ThumbnailStripTrack aria-label="Photo thumbnails">
-						{#each items as item, i (item.id ?? item.src)}
+						{#each items as item, i (item.id)}
 							<Lightbox.Thumbnail index={i}>
 								<!-- Strip thumbs aren't bridged (only the destination is), so
 								     they take the blur-up placeholder like triggers do. -->

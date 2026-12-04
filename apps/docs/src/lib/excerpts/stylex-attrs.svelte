@@ -19,7 +19,7 @@
 			<Lightbox.Slides {...stylex.attrs(styles.slides)}>
 				<!-- Mixing in a global class: pass both to `class`. -->
 				<Lightbox.Slide class={['my-slide', stylex.attrs(styles.slide).class]}>
-					<Lightbox.Item index={0}>
+					<Lightbox.Item index={0} itemId="photo">
 						<Lightbox.Zoom>
 							<Lightbox.Media width={1600} height={1067} {...stylex.attrs(styles.media)}>
 								<img src="/photo.jpg" alt="" />

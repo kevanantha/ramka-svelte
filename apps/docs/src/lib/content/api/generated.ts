@@ -10,12 +10,17 @@ export const generatedProps: Record<string, PropRow[]> = {
 		{
 			"name": "children",
 			"type": "Snippet",
-			"description": "Lightbox parts and page content (triggers usually live inside Root)."
+			"description": "Lightbox parts and page content (triggers usually live inside Root). A viewer serving many galleries reads the open's payload with `getLightboxPayload()`."
 		},
 		{
 			"name": "handle",
-			"type": "LightboxHandle",
+			"type": "LightboxHandle<Payload>",
 			"description": "Imperative handle from `Lightbox.createHandle()`. Pass the same handle to detached `Lightbox.Trigger`s outside this Root."
+		},
+		{
+			"name": "defaultPayload",
+			"type": "Payload",
+			"description": "Payload for a Root that starts open — a deep link rendered from the URL. Later opens set the payload from the opening Trigger or `handle.open(itemId, { payload })`. Pair with `value` for the item."
 		},
 		{
 			"name": "open",
@@ -35,19 +40,19 @@ export const generatedProps: Record<string, PropRow[]> = {
 		},
 		{
 			"name": "value",
-			"type": "number",
-			"description": "Active index. Bindable: `bind:value`.",
-			"default": "0"
+			"type": "string",
+			"description": "The active item: its `itemId`. Bindable: `bind:value`.",
+			"default": "the first item"
 		},
 		{
 			"name": "onValueChange",
-			"type": "(value: number, metadata: { source: NavigationSource }) => void",
-			"description": "Called when the active index changes, with what caused it."
+			"type": "(value: string, details: { index: number; source: NavigationSource }) => void",
+			"description": "Called when the active item changes, with its `itemId` — the stable key to write to a URL. `details.index` is its position in the viewer."
 		},
 		{
-			"name": "count",
-			"type": "number",
-			"description": "Item total, used until the mounted items have registered (SSR-open pages)."
+			"name": "itemIds",
+			"type": "readonly string[]",
+			"description": "The gallery's `itemId`s in viewer order, for a page that server-renders an open lightbox (a deep link). Items register in effects, which never run during server rendering, so without this the first paint can't know where `value` sits: `Lightbox.Counter`, `Lightbox.Caption`, the Previous/Next boundaries and the slide position stay wrong until hydration. Once items mount the live registry takes over.\n\nRequired with `Lightbox.VirtualSlides`, which only mounts a window of items: the list then stands in for every item that isn't mounted, and its length is the item count."
 		},
 		{
 			"name": "loop",
@@ -69,8 +74,8 @@ export const generatedProps: Record<string, PropRow[]> = {
 		},
 		{
 			"name": "scrollTriggerIntoView",
-			"type": "ScrollTriggerIntoView",
-			"description": "Scroll the close-morph trigger into view (see the docs for moments)."
+			"type": "ScrollTriggerIntoView<Payload>",
+			"description": "Scroll the close-morph trigger into view (see the docs for moments). For triggers in a virtualized list, add `reveal` to an option: at that option's moment Root calls it instead of `scrollIntoView` when the trigger isn't mounted. On `onClose`, return a Promise to make the close wait for the row, or `false` to skip the wait."
 		},
 		{
 			"name": "morphTo",
@@ -97,19 +102,24 @@ export const generatedProps: Record<string, PropRow[]> = {
 	],
 	"api-trigger": [
 		{
-			"name": "index",
-			"type": "number",
-			"description": "Item index this trigger opens.",
+			"name": "itemId",
+			"type": "string",
+			"description": "The item this trigger opens: the `itemId` of a `Lightbox.Item`. Only triggers whose `itemId` is in the open gallery take part in the morph, placeholders and `morphTo`, so one Root can serve many galleries.",
 			"required": true
 		},
 		{
-			"name": "id",
-			"type": "string",
-			"description": "Stable id for this trigger, also applied as the DOM `id`. Needed for `handle.open(index, { triggerId })` to associate an open with it."
+			"name": "overflowItemIds",
+			"type": "readonly string[]",
+			"description": "Items this trigger stands in for without opening them, for grids whose visible tiles aren't simply the first photos (a curated \"Show all photos\" tile). While one of them is active the close morph lands on this trigger, crossfading since the tile shows a different photo; an item's own trigger always wins. A \"+N\" tile after the first photos doesn't need this: `morphTo=\"closest\"` already lands on it."
+		},
+		{
+			"name": "payload",
+			"type": "Payload",
+			"description": "Data for the gallery this trigger opens, read in the viewer with `getLightboxPayload()`. Pass whatever the viewer needs — the full image list, or just an id to look it up by. Required when the handle declares a payload type (`createHandle<Payload>()`), so a trigger can't silently reopen the previous gallery."
 		},
 		{
 			"name": "handle",
-			"type": "LightboxHandle",
+			"type": "LightboxHandle<Payload>",
 			"description": "Handle from `Lightbox.createHandle()`. Pass the same handle as Root to use this Trigger outside the Root tree (detached triggers)."
 		},
 		{
@@ -184,6 +194,12 @@ export const generatedProps: Record<string, PropRow[]> = {
 			"name": "index",
 			"type": "number",
 			"description": "The index of this item in the collection.",
+			"required": true
+		},
+		{
+			"name": "itemId",
+			"type": "string",
+			"description": "Stable identity of this item: the id of the photo in your data. Triggers open it by the same `itemId`, Root's `value` names it, and it stays the active item when others are inserted before it.",
 			"required": true
 		},
 		{
@@ -435,8 +451,8 @@ export const generatedProps: Record<string, PropRow[]> = {
 	"api-create-handle": [
 		{
 			"name": "open",
-			"type": "(index?: number, options?: LightboxHandleOpenOptions) => void",
-			"description": "Open the lightbox. Optional `index` sets the active item. Pass `options.triggerId` to associate the open with a registered Trigger so view-transition morph / placeholders can use that element.\n\nCall from an event handler or effect, not while rendering."
+			"type": "(itemId?: string, options?: LightboxHandleOpenOptions<Payload>) => void",
+			"description": "Open the lightbox at the `Lightbox.Item` with this `itemId` (or at the current item when omitted). The item's position is resolved once the payload's items mount, and the open morphs from that item's mounted Trigger, if any.\n\nCall from an event handler or effect, not while rendering."
 		},
 		{
 			"name": "close",
@@ -445,8 +461,8 @@ export const generatedProps: Record<string, PropRow[]> = {
 		},
 		{
 			"name": "goTo",
-			"type": "(index: number) => void",
-			"description": "Navigate to an index (source: `imperative`). Does not open."
+			"type": "(itemId: string) => void",
+			"description": "Navigate to the mounted `Lightbox.Item` with this `itemId` (source: `imperative`). Does not open."
 		},
 		{
 			"name": "isOpen",
@@ -519,7 +535,7 @@ export const generatedAttributes: Record<string, AttrRow[]> = {
 		},
 		{
 			"name": "data-popup-open",
-			"description": "Present when the corresponding lightbox is open."
+			"description": "Present while the lightbox is open and this trigger opened it (by click, or as the trigger `handle.open(itemId)` morphed from). Other triggers of the gallery don't get it; use `data-active` for the one showing the current item."
 		},
 		{
 			"name": "data-active",
@@ -876,22 +892,6 @@ export const generatedCssVariables: Record<string, CssVarRow[]> = {
 	"api-zoom-out": [],
 	"api-csp-provider": [],
 	"api-view-transition-document": [
-		{
-			"name": "--lightbox-morph-radius-trigger",
-			"description": "Trigger-side border-radius for the morph group clip (interpolatable px). Written by the library onto `documentElement` during a morph — do not set it yourself."
-		},
-		{
-			"name": "--lightbox-morph-radius-item",
-			"description": "Item-side border-radius for the morph group clip. Written by the library onto `documentElement` during a morph — do not set it yourself."
-		},
-		{
-			"name": "--lightbox-morph-border-radius-from",
-			"description": "Start border-radius for the morph group clip (interpolatable px). Derived from the trigger/item radius pair by the library's own view-transition rules, keyed on the morph direction."
-		},
-		{
-			"name": "--lightbox-morph-border-radius-to",
-			"description": "End border-radius for the morph group clip. Derived from the trigger/item radius pair like `--lightbox-morph-border-radius-from`."
-		},
 		{
 			"name": "--lightbox-morph-old-opacity",
 			"description": "Opacity of the old morph snapshot on the hard-cut path (no document crossfade)."

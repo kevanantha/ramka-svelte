@@ -29,7 +29,14 @@
 	};
 
 	function photo(name: string, alt: string, width: number, height: number): TwitterItem {
-		return { src: `/photos/${name}.jpg`, thumb: `/photos/${name}-thumb.jpg`, alt, width, height };
+		return {
+			id: name,
+			src: `/photos/${name}.jpg`,
+			thumb: `/photos/${name}-thumb.jpg`,
+			alt,
+			width,
+			height
+		};
 	}
 
 	const feed: FeedPost[] = [
@@ -173,14 +180,14 @@
 <!--
   Facebook-style trigger grid: 1 image fills the width, 2–4 tile into a
   grid, and 5+ collapse the extras behind a `+N` overlay tile. Every tile is
-  a `Lightbox.Trigger`, so tapping one morphs into the viewer at that index.
+  a `Lightbox.Trigger`, so tapping one morphs into the viewer at that photo.
 -->
 {#snippet imageGrid(imgs: TwitterItem[])}
 	{@const count = imgs.length}
 	{#if count === 1}
 		{@const only = imgs[0]!}
 		<Lightbox.Trigger
-			index={0}
+			itemId={only.id}
 			class="xlb-trigger block w-full overflow-hidden rounded-xl bg-transparent p-0"
 		>
 			{#snippet children({ image })}
@@ -197,9 +204,9 @@
 		</Lightbox.Trigger>
 	{:else if count === 2}
 		<div class="grid grid-cols-2 gap-0.5 overflow-hidden rounded-xl">
-			{#each imgs as img, i (img.src)}
+			{#each imgs as img, i (img.id)}
 				<Lightbox.Trigger
-					index={i}
+					itemId={img.id}
 					class={['xlb-trigger block overflow-hidden bg-transparent p-0', cornerClass(i, 2)]}
 				>
 					{#snippet children({ image })}
@@ -218,9 +225,9 @@
 		</div>
 	{:else if count === 3}
 		<div class="grid aspect-3/2 grid-cols-2 grid-rows-2 gap-0.5 overflow-hidden rounded-xl">
-			{#each imgs as img, i (img.src)}
+			{#each imgs as img, i (img.id)}
 				<Lightbox.Trigger
-					index={i}
+					itemId={img.id}
 					class={[
 						'xlb-trigger',
 						i === 0 && 'row-span-2',
@@ -245,10 +252,10 @@
 	{:else}
 		{@const extra = count - 4}
 		<div class="grid aspect-3/2 grid-cols-2 grid-rows-2 gap-0.5 overflow-hidden rounded-xl">
-			{#each imgs.slice(0, 4) as img, i (img.src)}
+			{#each imgs.slice(0, 4) as img, i (img.id)}
 				{@const showOverlay = i === 3 && extra > 0}
 				<Lightbox.Trigger
-					index={i}
+					itemId={img.id}
 					crossfade={showOverlay ? 'both' : undefined}
 					class={['xlb-trigger block overflow-hidden bg-transparent p-0', cornerClass(i, 4)]}
 				>
@@ -326,7 +333,7 @@
 							type="button"
 							class={actionClass}
 							aria-label="View replies"
-							onclick={() => handles[p]!.open(0)}
+							onclick={() => handles[p]!.open(post.images[0]!.id)}
 						>
 							<MessageCircle class="size-4" aria-hidden="true" />
 							<span>{formatCount(stats?.replies ?? 0)}</span>

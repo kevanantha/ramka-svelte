@@ -2,7 +2,7 @@
 <script lang="ts">
 	import * as Lightbox from 'ramka-svelte/lightbox';
 
-	type Item = { src: string; thumb: string; alt: string; caption: string }; // @docs-hide
+	type Item = { id: string; src: string; thumb: string; alt: string; caption: string }; // @docs-hide
 	let { items }: { items: Item[] } = $props(); // @docs-hide
 </script>
 
@@ -11,9 +11,9 @@
 		<Lightbox.Backdrop />
 		<Lightbox.Content>
 			<Lightbox.Slides>
-				{#each items as item, i (item.src)}
+				{#each items as item, i (item.id)}
 					<Lightbox.Slide>
-						<Lightbox.Item index={i} caption={item.caption}>
+						<Lightbox.Item index={i} itemId={item.id} caption={item.caption}>
 							<Lightbox.Zoom>
 								<Lightbox.Media>
 									<img src={item.src} alt={item.alt} />

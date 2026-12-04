@@ -47,15 +47,21 @@ export const lightboxApiMeta: ApiPartMeta[] = [
 		id: 'api-root',
 		name: 'Root',
 		description:
-			'Groups all parts of the lightbox and owns open state, active index, view-transition morph, scroll locking, and the active-zoom bridge. Pass handle from Lightbox.createHandle() for imperative control and detached Triggers. Prefer onOpenChangeComplete for post-motion work; use scrollTriggerIntoView so close morphs land on-screen when the page scrolled while open.',
+			'Groups all parts of the lightbox and owns open state, the active item (value, by itemId), view-transition morph, scroll locking, and the active-zoom bridge. Pass handle from Lightbox.createHandle() for imperative control and detached Triggers. Prefer onOpenChangeComplete for post-motion work; use scrollTriggerIntoView so close morphs land on-screen when the page scrolled while open.',
 		extract: props('Root')
 	},
 	{
 		id: 'api-trigger',
 		name: 'Trigger',
 		description:
-			'Opens the lightbox at a given index and is the morph source (view transitions on by default). Carries the dialog-trigger disclosure semantics: aria-haspopup="dialog", aria-controls pointing at the dialog while open, and aria-expanded set only on the trigger that opened it. Pass handle + id to use outside Root or for handle.open(..., { triggerId }). Attach the children snippet’s image / morph attachments to designate the thumbnail image and morph element.',
-		extract: props('Trigger'),
+			'Opens the lightbox at the Item with the same itemId and is the morph source (view transitions on by default). Carries the dialog-trigger disclosure semantics: aria-haspopup="dialog", and aria-controls / aria-expanded on the trigger that opened the dialog. Pass handle to use it outside Root. Attach the children snippet’s image / morph attachments to designate the thumbnail image and morph element.',
+		// `LightboxTriggerProps` is conditional on the handle's payload type; the
+		// table lists every prop.
+		extract: {
+			kind: 'interface-props',
+			typeName: 'LightboxTriggerAllProps',
+			file: 'LightboxTrigger.svelte'
+		},
 		attributesFrom: attrs('LightboxTriggerDataAttributes')
 	},
 	{
@@ -120,7 +126,7 @@ export const lightboxApiMeta: ApiPartMeta[] = [
 		id: 'api-slides',
 		name: 'Slides',
 		description:
-			'Default layout: horizontal snap carousel wired to the active index. Emits role="group" — the WAI-ARIA carousel container — and you pass the translated aria-roledescription="carousel" plus an aria-label / aria-labelledby naming the gallery (leave the word "carousel" out of the name; the roledescription already says it). Gates Item contents via `preload`; put Slide → Item → Zoom → Media inside. Consumer CSS sizes each Slide snap box (e.g. flex 0 0 100% for full-bleed); index geometry measures offsetLeft/offsetWidth. While the user is flinging, navigation is locked so pull-to-dismiss and zoom chrome do not fight the scroll.',
+			'Default layout: horizontal snap carousel wired to the active item. Emits role="group" — the WAI-ARIA carousel container — and you pass the translated aria-roledescription="carousel" plus an aria-label / aria-labelledby naming the gallery (leave the word "carousel" out of the name; the roledescription already says it). Gates Item contents via `preload`; put Slide → Item → Zoom → Media inside. Consumer CSS sizes each Slide snap box (e.g. flex 0 0 100% for full-bleed); index geometry measures offsetLeft/offsetWidth. While the user is flinging, navigation is locked so pull-to-dismiss and zoom chrome do not fight the scroll.',
 		extract: props('Slides', ['class']),
 		attributesFrom: attrs('LightboxSlidesDataAttributes')
 	},

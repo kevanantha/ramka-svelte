@@ -10,7 +10,7 @@
 			morphTo="active"
 		</h4>
 		<p class="text-sm text-neutral-600 dark:text-neutral-400">
-			Default. Close morphs to the trigger matching the active index. All five images have triggers.
+			Default. Close morphs to the trigger matching the active item. All five images have triggers.
 		</p>
 		<MorphDemo morphTo="active" ariaLabel={'morphTo="active" demo'} />
 	</section>

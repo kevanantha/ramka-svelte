@@ -178,7 +178,7 @@
 <!-- V3 — a tiny museum wing. -->
 {#snippet museumWingEgg()}
 	<Lightbox.Root morphTo="closest">
-		<CardTrigger crossfade="both" />
+		<CardTrigger crossfade="both" itemId={MUSEUM_EXHIBITS[0]!.id} />
 		<EggViewer ariaLabel="The ramka museum wing">
 			<Lightbox.Slides
 				aria-label="Exhibits"
@@ -189,6 +189,7 @@
 					<Lightbox.Slide class="h-full min-w-full flex-[0_0_100%]">
 						<Lightbox.Item
 							index={i}
+							itemId={exhibit.id}
 							aria-roledescription="slide"
 							aria-label="{i + 1} of {MUSEUM_EXHIBITS.length}"
 							class="flex h-full w-full items-center justify-center px-6 py-14"

@@ -12,7 +12,7 @@
 			<Lightbox.Slides>
 				{#each images as img, i (img.id)}
 					<Lightbox.Slide>
-						<Lightbox.Item index={i}>
+						<Lightbox.Item index={i} itemId={img.id}>
 							<Lightbox.Media>
 								<img src={img.src} alt={img.alt} />
 							</Lightbox.Media>

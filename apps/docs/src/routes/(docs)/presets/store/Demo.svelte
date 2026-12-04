@@ -30,6 +30,7 @@
 
 	const images: StoreItem[] = [
 		{
+			id: 'pack-front',
 			src: '/photos/store-pack-a.jpg',
 			thumb: '/photos/store-pack-a-thumb.jpg',
 			alt: 'Terra 27L backpack, front view',
@@ -37,6 +38,7 @@
 			height: 1500
 		},
 		{
+			id: 'pack-side',
 			src: '/photos/store-pack-b.jpg',
 			thumb: '/photos/store-pack-b-thumb.jpg',
 			alt: 'Terra 27L backpack, side profile',
@@ -44,6 +46,7 @@
 			height: 1500
 		},
 		{
+			id: 'pack-detail',
 			src: '/photos/store-pack-c.jpg',
 			thumb: '/photos/store-pack-c-thumb.jpg',
 			alt: 'Detail of the waxed canvas and zippers',
@@ -51,6 +54,7 @@
 			height: 1200
 		},
 		{
+			id: 'pack-trail',
 			src: '/photos/store-pack-d.jpg',
 			thumb: '/photos/store-pack-d-thumb.jpg',
 			alt: 'The backpack on a trail at golden hour',
@@ -58,6 +62,7 @@
 			height: 1000
 		},
 		{
+			id: 'pack-interior',
 			src: '/photos/store-pack-e.jpg',
 			thumb: '/photos/store-pack-e-thumb.jpg',
 			alt: 'Interior compartments, laptop sleeve visible',
@@ -66,25 +71,25 @@
 		}
 	];
 
-	let selected = $state(0);
+	let selectedId = $state(images[0]!.id);
 	let added = $state(false);
-	const current = $derived(images[selected]!);
+	const current = $derived(images.find((img) => img.id === selectedId) ?? images[0]!);
 </script>
 
 <div class="w-full max-w-2xl">
 	<!-- Thumbs are the same product shots at lower res (same file + aspect),
 	     so the placeholder bridge is seamless: skip the decode wait and start
 	     the morph immediately. -->
-	<Lightbox.Root loop onValueChange={(value) => (selected = value)} awaitImageDecode={false}>
+	<Lightbox.Root loop onValueChange={(itemId) => (selectedId = itemId)} awaitImageDecode={false}>
 		<div class="flex flex-col gap-6 md:flex-row md:items-start md:gap-8">
 			<!-- Gallery column -->
 			<div class="min-w-0 flex-1">
 				<Lightbox.Trigger
-					index={selected}
+					itemId={current.id}
 					class="slb-trigger block w-full overflow-hidden bg-neutral-100 p-0 dark:bg-neutral-800"
 				>
 					{#snippet children({ image })}
-						{#key current.src}
+						{#key current.id}
 							<img
 								{@attach image}
 								src={current.thumb}
@@ -99,14 +104,15 @@
 				</Lightbox.Trigger>
 
 				<div class="mt-3 flex gap-2" role="listbox" aria-label="Select product image">
-					{#each images as img, i (img.src)}
+					{#each images as img (img.id)}
 						<button
 							type="button"
 							role="option"
-							aria-selected={i === selected}
+							aria-selected={img.id === current.id}
 							aria-label={img.alt}
-							onclick={() => (selected = i)}
-							class="block size-14 shrink-0 overflow-hidden border p-0 transition {i === selected
+							onclick={() => (selectedId = img.id)}
+							class="block size-14 shrink-0 overflow-hidden border p-0 transition {img.id ===
+							current.id
 								? 'border-neutral-900 dark:border-neutral-100'
 								: 'border-neutral-200 opacity-70 hover:opacity-100 dark:border-neutral-700'}"
 						>

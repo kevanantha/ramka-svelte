@@ -62,7 +62,7 @@
 	type TriggerMode = 'fixed' | 'synced';
 
 	let items = $state.raw(INITIAL_ITEMS);
-	let activeIndex = $state(0);
+	let activeId = $state(INITIAL_ITEMS[0]!.id);
 	let autoRecover = $state(false);
 	let triggerMode = $state<TriggerMode>('synced');
 	let fixedTriggers = $state.raw(INITIAL_ITEMS.slice(0, INITIAL_TRIGGER_COUNT));
@@ -75,11 +75,11 @@
 		set items(next) {
 			items = next;
 		},
-		get activeIndex() {
-			return activeIndex;
+		get activeId() {
+			return activeId;
 		},
-		set activeIndex(next) {
-			activeIndex = next;
+		set activeId(next) {
+			activeId = next;
 		},
 		get autoRecover() {
 			return autoRecover;
@@ -87,9 +87,10 @@
 	});
 
 	function removeActive() {
-		const item = items[activeIndex];
-		if (item && removal.isRemoving(item)) return;
-		removal.removeAt(activeIndex);
+		const index = items.findIndex((item) => item.id === activeId);
+		const item = items[index];
+		if (!item || removal.isRemoving(item)) return;
+		removal.removeAt(index);
 	}
 
 	function removeAt(index: number) {
@@ -104,7 +105,6 @@
 
 	function addItemAtStart() {
 		items = [createItem(itemSeed++), ...items];
-		activeIndex += 1;
 	}
 
 	function resetItems() {
@@ -113,7 +113,7 @@
 		itemSeed = 3;
 		items = createInitialItems();
 		fixedTriggers = items.slice(0, INITIAL_TRIGGER_COUNT);
-		activeIndex = 0;
+		activeId = items[0]!.id;
 	}
 
 	function setTriggerMode(value: string) {
@@ -149,14 +149,20 @@
 		<h2 class="text-sm font-medium text-neutral-900 dark:text-neutral-100">What to verify</h2>
 		<ul class="list-disc space-y-1 pl-5 text-sm text-neutral-600 dark:text-neutral-400">
 			<li>Counter and thumbnail strip update as items mount/unmount</li>
-			<li>Removing a non-active slide reindexes remaining slides (array-index model)</li>
-			<li>With auto-recover off, deleting the active slide can leave a blank viewer</li>
+			<li>
+				Removing a non-active slide or prepending one keeps the viewer on the same photo (itemId
+				model)
+			</li>
+			<li>
+				With auto-recover off, deleting the active slide leaves <code class="text-xs">value</code> pointing
+				at a removed id (raw library fallback)
+			</li>
 			<li>With auto-recover on, deleting the active slide jumps to the nearest neighbor</li>
 			<li>Slides and thumbnails dissolve out before unmounting (380ms ease-out)</li>
 			<li>With auto-recover on, the viewer steps to a neighbor after the fade completes</li>
 			<li>
-				Fixed triggers: page grid stays at {INITIAL_TRIGGER_COUNT} tiles (frozen thumbs, index-bound);
-				synced triggers grow/shrink with the gallery
+				Fixed triggers: page grid stays at {INITIAL_TRIGGER_COUNT} tiles (frozen snapshot, each still
+				opens its own item id); synced triggers grow/shrink with the gallery
 			</li>
 		</ul>
 	</section>
@@ -188,16 +194,17 @@
 						{/if}
 					{/snippet}
 				</RadioGroup.Item>
-				Fixed — page triggers stay at {INITIAL_TRIGGER_COUNT} tiles (thumbs frozen, still open by index)
+				Fixed — page triggers stay at {INITIAL_TRIGGER_COUNT} tiles (thumbs frozen, still open by item
+				id)
 			</label>
 		</RadioGroup.Root>
 	</fieldset>
 
-	<Lightbox.Root bind:value={activeIndex}>
+	<Lightbox.Root bind:value={activeId}>
 		<div class="grid max-w-md grid-cols-3 gap-3">
-			{#each triggerItems as item, i (triggerMode === 'fixed' ? `fixed-${i}` : item.id)}
+			{#each triggerItems as item (item.id)}
 				<Lightbox.Trigger
-					index={i}
+					itemId={item.id}
 					class={[
 						'block overflow-hidden rounded-2xl',
 						triggerFocusClass,

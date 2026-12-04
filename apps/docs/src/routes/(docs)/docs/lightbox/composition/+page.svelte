@@ -43,7 +43,7 @@
 	<DocsSection id="slides" title="Slides + Zoom">
 		<p>
 			Prefer <DocsLink href={api.slides}>Slides</DocsLink> +
-			<DocsLink href={api.slide}>Slide</DocsLink> for a swipeable snap carousel wired to the active index
+			<DocsLink href={api.slide}>Slide</DocsLink> for a swipeable snap carousel wired to the active item
 			— this is the layout used by nearly every docs demo and example. Slide boxes stay mounted;
 			<code class="text-xs">preload</code> gates heavy Item content.
 		</p>
@@ -58,14 +58,15 @@
 				prev/next do not fight the carousel mid-gesture.
 			</li>
 			<li>
-				Scroll-driven index changes report <code class="text-xs">onValueChange</code> with
+				Scroll-driven item changes report <code class="text-xs">onValueChange</code> with
 				<code class="text-xs">source: 'scroll'</code> — see
 				<DocsLink href={api.types}>NavigationSource</DocsLink>.
 			</li>
 			<li>
 				The Item <code class="text-xs">children</code> snippet's <code class="text-xs">active</code>
-				is the current index (drive expensive work here). <code class="text-xs">visible</code> means the
-				item is in the preload window — use it for lightweight prefetch, not video autoplay.
+				is true for the current item (drive expensive work here).
+				<code class="text-xs">visible</code> means the item is in the preload window — use it for lightweight
+				prefetch, not video autoplay.
 			</li>
 		</ul>
 		<CodeBlock excerpt={slidesNesting} />
@@ -195,9 +196,9 @@
 			midline track) as siblings inside <DocsLink href={api.content}>Content</DocsLink>. Midline
 			selection chrome is plain consumer markup on the strip root. Prefer
 			<DocsLink href={api.thumbnailGroup}>ThumbnailGroup</DocsLink> when you want a static tablist without
-			scroll-linking. Thumbnails register by <code class="text-xs">index</code> like Triggers. Put
-			Backdrop and Content in <DocsLink href={api.portal}>Portal</DocsLink>. Stacking follows Base
-			UI:
+			scroll-linking. Thumbnails register by <code class="text-xs">index</code>, matching the Item
+			at that position. Put Backdrop and Content in <DocsLink href={api.portal}>Portal</DocsLink>.
+			Stacking follows Base UI:
 			<code class="text-xs">isolation: isolate</code> on the app layout root, and — when using
 			<code class="text-xs">keepMounted</code> — a consumer <code class="text-xs">z-index</code> on
 			the Portal host (e.g. <code class="text-xs">class="relative z-[1]"</code>). Inside the portal,
@@ -245,10 +246,18 @@
 
 	<DocsSection id="item-count" title="Dynamic itemCount">
 		<p>
-			Items register on mount. The root <code class="text-xs">itemCount</code> is derived from
-			registered items — indices do not need to be contiguous, but Counter, loop edges, and preload
-			distance all use that count. Prefer dense <code class="text-xs">0…n-1</code> indexes unless you
-			intentionally leave holes.
+			Items register on mount with their <code class="text-xs">index</code> (position) and
+			<code class="text-xs">itemId</code> (identity). The root
+			<code class="text-xs">itemCount</code>
+			is derived from registered items — indices do not need to be contiguous, but Counter, loop edges,
+			and preload distance all use that count. Prefer dense
+			<code class="text-xs">0…n-1</code> indexes unless you intentionally leave holes.
+		</p>
+		<p>
+			Items register in effects, which never run on the server. A page that server-renders the
+			lightbox already open (a deep link) can pass the gallery's ids in order as
+			<DocsLink href={api.root}>Root</DocsLink> <code class="text-xs">itemIds</code> so the counter, caption,
+			and slide position paint right before hydration. Once items mount, the prop is ignored.
 		</p>
 	</DocsSection>
 

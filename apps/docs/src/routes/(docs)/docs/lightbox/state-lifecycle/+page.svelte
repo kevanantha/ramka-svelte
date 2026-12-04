@@ -29,7 +29,7 @@
 />
 
 {#snippet description()}
-	Control open state and the active index from Svelte,
+	Control open state and the active item from Svelte,
 	<code class="text-xs">createHandle()</code>, or both — and know when callbacks fire. Part of
 	<DocsLink href={pages.overview.href}>Lightbox</DocsLink>.
 {/snippet}
@@ -44,7 +44,10 @@
 			<code class="text-xs">onValueChange</code> to observe it. Omit them for uncontrolled defaults
 			(or pass a plain <code class="text-xs">open</code> / <code class="text-xs">value</code>
 			without
-			<code class="text-xs">bind:</code> as the initial state).
+			<code class="text-xs">bind:</code> as the initial state). The value is the active
+			<DocsLink href={api.item}>Item</DocsLink>'s <code class="text-xs">itemId</code>, so it reads
+			well in a URL; <code class="text-xs">onValueChange</code> also passes the item's position as
+			<code class="text-xs">details.index</code>.
 		</p>
 		<DocsDemo excerpt={controlledState}>
 			<ControlledStateDemo />
@@ -55,8 +58,10 @@
 		<p>
 			<DocsLink href={api.createHandle}>Lightbox.createHandle()</DocsLink> lets Triggers and Root live
 			apart — pass the same handle to both. Call
-			<code class="text-xs">open(index, {'{ triggerId }'})</code> from any button so the open still
-			morphs from the matching <DocsLink href={api.trigger}>Trigger</DocsLink>.
+			<code class="text-xs">open(itemId)</code> from any button; the open still morphs from that
+			item's
+			<DocsLink href={api.trigger}>Trigger</DocsLink>.
+			<code class="text-xs">goTo(itemId)</code> navigates without opening.
 		</p>
 		<DocsDemo excerpt={createHandle}>
 			<CreateHandleDemo />
@@ -69,7 +74,8 @@
 			URL or external state. <code class="text-xs">onOpenChangeComplete</code> fires after
 			enter/exit motion settles — use it for cleanup and focus.
 			<code class="text-xs">onValueChange</code>
-			reports the new index plus a
+			fires when the active item changes, with its <code class="text-xs">itemId</code>, its index,
+			and a
 			<DocsLink href={api.types}>NavigationSource</DocsLink> (including
 			<code class="text-xs">imperative</code> for handle navigation).
 		</p>

@@ -12,6 +12,7 @@
 
 	function message(name: string, alt: string): GalleryItem {
 		return {
+			id: name,
 			src: `/photos/${name}.jpg`,
 			thumb: `/photos/thumbs/${name}.jpg`,
 			width: 1200,
@@ -61,13 +62,13 @@
 				</div>
 
 				<Lightbox.Trigger
-					index={0}
+					itemId={messageImages[0]!.id}
 					crossfade="close"
 					class="relative block h-80 w-[260px] cursor-pointer rounded-2xl border-none bg-transparent p-0 {triggerFocusClass}"
 				>
 					{#snippet children({ morph, image })}
 						<div class="absolute -inset-5">
-							{#each messageImages as img, i (img.src)}
+							{#each messageImages as img, i (img.id)}
 								{@const offset = stackOffsets[i] ?? { x: 0, y: 0 }}
 								<!-- Only the top of the stack is the morph source and placeholder. -->
 								<img

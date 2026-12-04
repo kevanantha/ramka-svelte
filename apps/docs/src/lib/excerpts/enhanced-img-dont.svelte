@@ -8,7 +8,7 @@
 </script>
 
 <Lightbox.Root>
-	<Lightbox.Trigger index={0}>
+	<Lightbox.Trigger itemId="photo">
 		{#snippet children({ image })}
 			<enhanced:img
 				{@attach image}
@@ -24,7 +24,7 @@
 		<Lightbox.Content>
 			<Lightbox.Slides>
 				<Lightbox.Slide>
-					<Lightbox.Item index={0}>
+					<Lightbox.Item index={0} itemId="photo">
 						<Lightbox.Zoom>
 							<Lightbox.Media {width} {height}>
 								<!-- ❌ Covers Ramka’s thumb bridge. -->

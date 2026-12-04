@@ -7,8 +7,8 @@
 </script>
 
 <Lightbox.Root>
-	{#each items as item, i (item.id)}
-		<Lightbox.Trigger index={i}>
+	{#each items as item (item.id)}
+		<Lightbox.Trigger itemId={item.id}>
 			{#snippet children({ image })}
 				<img {@attach image} src={item.thumb} alt={item.alt} />
 			{/snippet}
@@ -25,6 +25,7 @@
 					<Lightbox.Slide>
 						<Lightbox.Item
 							index={i}
+							itemId={item.id}
 							caption={item.caption ?? item.alt}
 							aria-roledescription="slide"
 							aria-label="{i + 1} of {items.length}"

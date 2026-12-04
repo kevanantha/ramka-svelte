@@ -39,6 +39,7 @@
 		['k', 'Boardwalk through the marsh', 'Coastal marsh', 1600, 1000],
 		['l', 'Fire lookout tower', 'Summit lookout', 1200, 1500]
 	].map(([key, alt, caption, width, height]) => ({
+		id: `trip-${key}`,
 		src: `/photos/preset-trip-${key}.jpg`,
 		thumb: `/photos/preset-trip-${key}-thumb.jpg`,
 		alt: alt as string,
@@ -85,11 +86,11 @@
 		<div
 			class="grid aspect-[3/2] w-full grid-cols-2 grid-rows-2 gap-0.5 overflow-hidden rounded-[0.875rem]"
 		>
-			{#each trip.slice(0, 4) as img, i (img.src)}
+			{#each trip.slice(0, 4) as img, i (img.id)}
 				{@const showOverlay = i === 3 && extra > 0}
 				<Lightbox.Trigger
 					{...triggerProps}
-					index={i}
+					itemId={img.id}
 					crossfade={showOverlay ? 'both' : undefined}
 					class="{triggerProps.class} relative block min-h-0 min-w-0 overflow-hidden border-0 bg-transparent p-0 {tileCorners[
 						i
@@ -126,7 +127,7 @@
 		</p>
 		<Lightbox.Trigger
 			{...triggerProps}
-			index={0}
+			itemId={listing.id}
 			class="{triggerProps.class} w-full overflow-hidden text-start {cardClass}"
 		>
 			{#snippet children({ image, morph })}
@@ -163,7 +164,7 @@
 		</p>
 		<Lightbox.Trigger
 			{...triggerProps}
-			index={0}
+			itemId={portrait.id}
 			crossfade="both"
 			class="{triggerProps.class} flex w-44 flex-col items-center gap-3 p-4 text-center {cardClass}"
 		>

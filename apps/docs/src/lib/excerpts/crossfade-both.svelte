@@ -5,7 +5,7 @@
 </script>
 
 <Lightbox.Root morphTo="closest">
-	<Lightbox.Trigger index={0} crossfade="both">
+	<Lightbox.Trigger itemId="photo-1" crossfade="both">
 		{#snippet children({ image })}
 			<div class="relative">
 				<img {@attach image} src={photo} alt="" />
@@ -18,7 +18,7 @@
 		<Lightbox.Content>
 			<Lightbox.Slides>
 				<Lightbox.Slide>
-					<Lightbox.Item index={0}>
+					<Lightbox.Item index={0} itemId="photo-1">
 						{#snippet children({ image })}
 							<img {@attach image} src={photo} alt="" sizes="100vw" fetchpriority="high" />
 						{/snippet}

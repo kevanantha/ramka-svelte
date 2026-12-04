@@ -113,7 +113,7 @@
 	const tiles = buildTiles();
 
 	function toGalleryItem(tile: Tile): GalleryItem {
-		const base = { alt: tile.alt, caption: tile.caption };
+		const base = { id: tile.id, alt: tile.alt, caption: tile.caption };
 		if (tile.kind === 'image') {
 			const src = `/photos/${tile.id}.jpg`;
 			return {
@@ -137,18 +137,19 @@
 	const wide = new MediaQuery('(min-width: 640px)', false);
 	const cols = $derived(wide.current ? 3 : 2);
 	const columns = $derived.by(() => {
-		const buckets: { tile: Tile; index: number }[][] = Array.from({ length: cols }, () => []);
-		tiles.forEach((tile, i) => buckets[i % cols]!.push({ tile, index: i }));
+		const buckets: Tile[][] = Array.from({ length: cols }, () => []);
+		tiles.forEach((tile, i) => buckets[i % cols]!.push(tile));
 		return buckets;
 	});
 
-	let activeIndex = $state(0);
+	let activeId = $state(tiles[0]!.id);
+	const activeTile = $derived(tiles.find((tile) => tile.id === activeId) ?? tiles[0]!);
 	let open = $state(false);
 	/** Orbit only after open settles — same gate as the 3d-models example. */
 	let orbitReady = $state(false);
 
 	// Videos stay chrome-free; photos + 3D share Zoom (trackpad pinch / buttons).
-	const zoomControls = $derived(tiles[activeIndex]!.kind !== 'video');
+	const zoomControls = $derived(activeTile.kind !== 'video');
 
 	const tileClass = `block w-full cursor-pointer overflow-hidden rounded-xl border-none bg-transparent p-0 ${triggerFocusClass}`;
 </script>
@@ -175,7 +176,7 @@
 			height={POSTER.height}
 		/>
 	{:else if tile.kind === 'model'}
-		{@const active = open && activeIndex === i}
+		{@const active = open && activeId === tile.id}
 		<Lightbox.Zoom maxZoom={6}>
 			<Lightbox.Media
 				width={FRAME_SIZE}
@@ -223,7 +224,7 @@
 <ExampleShell title="Moodboard (snug slides)" {description}>
 	<Lightbox.Root
 		loop
-		bind:value={activeIndex}
+		bind:value={activeId}
 		awaitImageDecode={false}
 		scrollTriggerIntoView={[
 			{ type: 'onChange', behavior: 'instant' },
@@ -234,8 +235,8 @@
 			if (!next) orbitReady = false;
 		}}
 		onBeforeOpen={async ({ signal }) => {
-			const tile = tiles[activeIndex];
-			if (tile?.kind === 'model') {
+			const tile = activeTile;
+			if (tile.kind === 'model') {
 				await waitForLightboxPainted(tile.product.id, { signal, timeoutMs: 2500 });
 			}
 		}}
@@ -247,9 +248,9 @@
 		<div class="flex max-w-2xl gap-4">
 			{#each columns as column, ci (ci)}
 				<div class="flex min-w-0 flex-1 flex-col gap-4">
-					{#each column as { tile, index } (tile.id)}
+					{#each column as tile (tile.id)}
 						{#if tile.kind === 'image'}
-							<Lightbox.Trigger {index} class={tileClass}>
+							<Lightbox.Trigger itemId={tile.id} class={tileClass}>
 								{#snippet children({ image })}
 									<img
 										{@attach image}
@@ -263,10 +264,10 @@
 								{/snippet}
 							</Lightbox.Trigger>
 						{:else if tile.kind === 'video'}
-							<Lightbox.Trigger {index} crossfade="close" class={tileClass}>
+							<Lightbox.Trigger itemId={tile.id} crossfade="close" class={tileClass}>
 								<!-- Keep the wall looping; pause only while this tile is open. -->
 								<video
-									{@attach mutedPlayback(!open || activeIndex !== index)}
+									{@attach mutedPlayback(!open || activeId !== tile.id)}
 									src={tile.video}
 									poster={tile.poster}
 									width={POSTER.width}
@@ -283,7 +284,7 @@
 							</Lightbox.Trigger>
 						{:else}
 							<!-- 3D — canvas in the trigger morphs to the lightbox canvas. -->
-							<Lightbox.Trigger {index} crossfade="both" class={tileClass}>
+							<Lightbox.Trigger itemId={tile.id} crossfade="both" class={tileClass}>
 								{#snippet children({ morph })}
 									<div
 										{@attach morph}
@@ -296,7 +297,7 @@
 												role: 'trigger',
 												interactive: false,
 												get autoRotate() {
-													return !open || activeIndex !== index;
+													return !open || activeId !== tile.id;
 												}
 											})}
 											class="pointer-events-none absolute inset-0 size-full"

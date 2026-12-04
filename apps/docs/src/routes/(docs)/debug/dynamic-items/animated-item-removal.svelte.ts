@@ -2,7 +2,7 @@
  * Animated slide removal for the dynamic-items debug page (the original's
  * `use-animated-item-removal.ts`). Marks an item as removing so its slide,
  * thumbnail and page trigger dissolve, then drops it from the list after the
- * exit animation and reconciles the active index.
+ * exit animation.
  */
 import { SvelteSet } from 'svelte/reactivity';
 
@@ -22,28 +22,16 @@ export interface DynamicItem {
 /** The page state the engine reads and writes, as live getters/setters. */
 export interface AnimatedItemRemovalHost {
 	items: DynamicItem[];
-	activeIndex: number;
+	activeId: string;
 	readonly autoRecover: boolean;
 }
 
-function itemKey(item: DynamicItem): string {
-	return String(item.id ?? item.src);
-}
-
-function reconcileActiveIndex(
-	activeIndex: number,
-	removedIndex: number,
-	nextLength: number,
-	autoRecover: boolean
-): number {
-	if (nextLength === 0) return 0;
-	if (autoRecover && removedIndex === activeIndex) {
-		return Math.min(activeIndex, nextLength - 1);
-	}
-	if (removedIndex < activeIndex) return activeIndex - 1;
-	if (activeIndex >= nextLength) return nextLength - 1;
-	return activeIndex;
-}
+/**
+ * Removing an item never shifts the active id — identity survives reindexing.
+ * Only removing the ACTIVE item needs a decision: with auto-recover the app
+ * steps to the neighbour now at the removed position; without it, `value`
+ * keeps pointing at the removed id and the library's fallback shows.
+ */
 
 export class AnimatedItemRemoval {
 	#host: AnimatedItemRemovalHost;
@@ -56,7 +44,7 @@ export class AnimatedItemRemoval {
 		$effect(() => () => this.clearPending());
 	}
 
-	isRemoving = (item: DynamicItem) => this.#removing.has(itemKey(item));
+	isRemoving = (item: DynamicItem) => this.#removing.has(item.id);
 
 	clearPending() {
 		for (const timer of this.#timers.values()) window.clearTimeout(timer);
@@ -67,10 +55,10 @@ export class AnimatedItemRemoval {
 	removeAt(index: number) {
 		const item = this.#host.items[index];
 		if (!item) return;
-		const key = itemKey(item);
+		const key = item.id;
 		if (this.#timers.has(key)) return;
 
-		const wasActive = index === this.#host.activeIndex;
+		const wasActive = key === this.#host.activeId;
 		this.#removing.add(key);
 
 		const timer = window.setTimeout(() => {
@@ -78,16 +66,13 @@ export class AnimatedItemRemoval {
 			this.#removing.delete(key);
 			const host = this.#host;
 			// Find it again: the list may have grown or shrunk meanwhile.
-			const removeIndex = host.items.findIndex((entry) => itemKey(entry) === key);
+			const removeIndex = host.items.findIndex((entry) => entry.id === key);
 			if (removeIndex === -1) return;
-			const next = host.items.filter((entry) => itemKey(entry) !== key);
+			const next = host.items.filter((entry) => entry.id !== key);
 			host.items = next;
-			host.activeIndex =
-				next.length === 0
-					? 0
-					: host.autoRecover && wasActive
-						? Math.min(removeIndex, next.length - 1)
-						: reconcileActiveIndex(host.activeIndex, removeIndex, next.length, host.autoRecover);
+			if (host.autoRecover && wasActive && next.length > 0) {
+				host.activeId = next[Math.min(removeIndex, next.length - 1)]!.id;
+			}
 		}, DYNAMIC_ITEM_REMOVE_MS);
 
 		this.#timers.set(key, timer);

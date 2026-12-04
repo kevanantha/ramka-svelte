@@ -18,7 +18,7 @@
 		{ id: 'setup', title: 'Setting the direction' },
 		{ id: 'scoped', title: 'Already-RTL apps' },
 		{ id: 'mirrors', title: 'What mirrors' },
-		{ id: 'imperative', title: 'Indices never mirror' },
+		{ id: 'imperative', title: 'Item order never mirrors' },
 		{ id: 'styling', title: 'Styling for RTL' },
 		{ id: 'copy', title: 'Copy is yours' }
 	];
@@ -37,7 +37,7 @@
 		[
 			'Home / End',
 			'Not mirrored',
-			'Home is always the first item, End the last. They address indices, not sides.'
+			'Home is always the first item, End the last. They address positions, not sides.'
 		],
 		[
 			'Thumbnail strip',
@@ -148,20 +148,19 @@
 		</div>
 	</DocsSection>
 
-	<DocsSection id="imperative" title="Indices never mirror">
+	<DocsSection id="imperative" title="Item order never mirrors">
 		<p>
-			The imperative API is index-based, and indices are not sides.
-			<DocsLink href={api.createHandle}>createHandle()</DocsLink>’s
-			<code class="text-xs">open(3)</code> and <code class="text-xs">goTo(3)</code> land on the
-			fourth item in either direction; what changes is that RTL renders it further left and the
-			track travels the other way to reach it. The same holds for
-			<code class="text-xs">value</code> / <code class="text-xs">onValueChange</code> and for
-			<DocsLink href={api.trigger}>Trigger</DocsLink>’s
-			<code class="text-xs">index</code>.
+			The imperative API names items by <code class="text-xs">itemId</code>, and item order is not a
+			side. <DocsLink href={api.createHandle}>createHandle()</DocsLink>’s
+			<code class="text-xs">open(id)</code> and <code class="text-xs">goTo(id)</code> land on the
+			same item in either direction, and <DocsLink href={api.item}>Item</DocsLink>
+			<code class="text-xs">index</code> 3 is the fourth item either way; what changes is that RTL
+			renders it further left and the track travels the other way to reach it. The same holds for
+			<code class="text-xs">value</code> / <code class="text-xs">onValueChange</code>.
 		</p>
 		<p>
-			The buttons inside the viewer below jump by index. Open it, then watch the strip: the photo
-			you land on is the same one an LTR gallery would show.
+			The buttons inside the viewer below jump to fixed photos. Open it, then watch the strip: the
+			photo you land on is the same one an LTR gallery would show.
 		</p>
 		<DocsDemo excerpt={rtlHandle}>
 			<RtlHandleDemo />

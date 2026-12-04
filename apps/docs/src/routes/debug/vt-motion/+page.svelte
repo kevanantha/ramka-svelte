@@ -10,6 +10,7 @@
 	import { chromeButton } from '#lib/components/chrome.js';
 
 	const PHOTO = {
+		id: 'vt-motion',
 		src: '/photos/ramka-vt-motion.jpg',
 		thumb: '/photos/thumbs/ramka-vt-motion.jpg',
 		width: 1200,
@@ -32,7 +33,7 @@
 	</div>
 
 	<Lightbox.Root viewTransition>
-		<Lightbox.Trigger index={0}>
+		<Lightbox.Trigger itemId={PHOTO.id}>
 			{#snippet children({ image })}
 				<img
 					{@attach image}
@@ -55,7 +56,7 @@
 			>
 				<Lightbox.Slides aria-label="Images" class="lightbox-demo-slides flex-1">
 					<Lightbox.Slide class="h-full">
-						<Lightbox.Item index={0}>
+						<Lightbox.Item index={0} itemId={PHOTO.id}>
 							<Lightbox.Zoom>
 								<Lightbox.Media width={PHOTO.width} height={PHOTO.height}>
 									<img

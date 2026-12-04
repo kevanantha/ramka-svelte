@@ -17,7 +17,7 @@
 	{#if kind === 'do'}<Badge tone="emerald">Do</Badge>{:else}<Badge tone="red">Don’t</Badge>{/if}
 	<Lightbox.Root awaitImageDecode={false}>
 		<Lightbox.Trigger
-			index={0}
+			itemId={kind}
 			class="block aspect-square w-40 cursor-pointer overflow-hidden rounded-xl bg-transparent p-0 {triggerFocusClass}"
 		>
 			{#snippet children({ image })}
@@ -34,7 +34,7 @@
 		</Lightbox.Trigger>
 
 		<LightboxGallery
-			items={[{ ...xfade.a, thumb: trigger.src, alt }]}
+			items={[{ ...xfade.a, id: kind, thumb: trigger.src, alt }]}
 			ariaLabel={alt}
 			thumbnails="never"
 			zoomControls={false}

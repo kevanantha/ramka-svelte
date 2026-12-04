@@ -148,7 +148,8 @@
 				<code class="text-xs">NavigationSource</code> —
 				<code class="text-xs"
 					>'trigger' | 'keyboard' | 'thumbnail' | 'button' | 'scroll' | 'imperative'</code
-				>. Second argument to Root <code class="text-xs">onValueChange</code>. Handle
+				>. <code class="text-xs">details.source</code> in Root
+				<code class="text-xs">onValueChange(itemId, details)</code>. Handle
 				<code class="text-xs">open</code>/<code class="text-xs">goTo</code> use
 				<code class="text-xs">'imperative'</code>; scroll-driven Slides use
 				<code class="text-xs">'scroll'</code>.

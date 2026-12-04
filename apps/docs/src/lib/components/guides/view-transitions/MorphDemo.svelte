@@ -16,9 +16,9 @@
 		ariaLabel: string;
 	} = $props();
 
-	let value = $state(0);
+	let value = $state(morphImages[0]!.id);
 
-	// Destination blur only for indexes with no trigger image (SvelteKit images guide).
+	// Destination blur only for items with no trigger image (SvelteKit images guide).
 	const items = $derived(
 		morphImages.map((img, i) => ({ ...img, destinationBlur: i >= triggerCount }))
 	);
@@ -26,11 +26,11 @@
 
 <Lightbox.Root {morphTo} bind:value awaitImageDecode={false}>
 	<div class="grid gap-2" style:grid-template-columns="repeat({triggerCount}, minmax(0, 1fr))">
-		{#each morphImages.slice(0, triggerCount) as img, i (img.src)}
+		{#each morphImages.slice(0, triggerCount) as img, i (img.id)}
 			{@const isCrossfade =
 				crossfadeTriggers === 'all' || (crossfadeTriggers === 'last' && i === triggerCount - 1)}
 			<Lightbox.Trigger
-				index={i}
+				itemId={img.id}
 				crossfade={isCrossfade ? 'both' : undefined}
 				class="block cursor-pointer rounded-lg border-none bg-transparent p-0 {triggerFocusClass}"
 			>

@@ -5,7 +5,7 @@
 </script>
 
 <Lightbox.Root morphTo="active">
-	<Lightbox.Trigger index={0}>
+	<Lightbox.Trigger itemId="photo">
 		{#snippet children({ image })}<img {@attach image} src={thumb} alt="" />{/snippet}
 	</Lightbox.Trigger>
 
@@ -14,7 +14,7 @@
 		<Lightbox.Content>
 			<Lightbox.Slides>
 				<Lightbox.Slide>
-					<Lightbox.Item index={0}>
+					<Lightbox.Item index={0} itemId="photo">
 						<Lightbox.Zoom>
 							<Lightbox.Media>
 								<img {src} alt="" />

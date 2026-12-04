@@ -17,7 +17,7 @@
 		alt: string;
 		width: number;
 		height: number;
-		/** e.g. a blur LQIP background, only when the index has no trigger image. */
+		/** e.g. a blur LQIP background, only when the item has no trigger image. */
 		style?: string;
 		/** Eager for the open slide; lazy keeps preload neighbors from fetching early. */
 		priority?: boolean;

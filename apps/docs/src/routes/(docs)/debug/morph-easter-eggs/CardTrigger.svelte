@@ -3,12 +3,16 @@
 <script lang="ts">
 	import * as Lightbox from 'ramka-svelte/lightbox';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
+	import { SOLO_ITEM_ID } from './SoloSlide.svelte';
 
-	let { crossfade }: { crossfade?: Lightbox.LightboxCrossfade } = $props();
+	let {
+		crossfade,
+		itemId = SOLO_ITEM_ID
+	}: { crossfade?: Lightbox.LightboxCrossfade; itemId?: string } = $props();
 </script>
 
 <Lightbox.Trigger
-	index={0}
+	{itemId}
 	{crossfade}
 	class="block w-full max-w-md rounded-3xl border border-neutral-200 bg-white p-7 text-left transition hover:border-neutral-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:border-neutral-800 dark:bg-neutral-950 dark:hover:border-neutral-700"
 >

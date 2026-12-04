@@ -14,7 +14,7 @@
 	const guideLinks = [
 		{
 			title: 'State & lifecycle',
-			description: 'Controlled open/index, createHandle, and open-change callbacks.',
+			description: 'Controlled open/value, createHandle, and open-change callbacks.',
 			href: pages.stateLifecycle.href
 		},
 		{

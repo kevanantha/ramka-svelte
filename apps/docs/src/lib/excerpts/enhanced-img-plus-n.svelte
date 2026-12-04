@@ -11,7 +11,7 @@
 
 <Lightbox.Root morphTo="closest">
 	{#each photos.slice(0, visible) as { photo, lqip }, i (photo.img.src)}
-		<Lightbox.Trigger index={i} crossfade={i === visible - 1 ? 'both' : undefined}>
+		<Lightbox.Trigger itemId={photo.img.src} crossfade={i === visible - 1 ? 'both' : undefined}>
 			{#snippet children({ image })}
 				<enhanced:img {@attach image} src={photo} alt="" style={blurPlaceholder(lqip, photo.img)} />
 			{/snippet}
@@ -24,10 +24,10 @@
 			<Lightbox.Slides>
 				{#each photos as { photo, lqip }, i (photo.img.src)}
 					<Lightbox.Slide>
-						<Lightbox.Item index={i}>
+						<Lightbox.Item index={i} itemId={photo.img.src}>
 							<Lightbox.Zoom>
 								<Lightbox.Media width={photo.img.w} height={photo.img.h}>
-									<!-- Overflow indexes only — siblings with trigger thumbs stay clean. -->
+									<!-- Overflow items only — siblings with trigger thumbs stay clean. -->
 									<enhanced:img
 										src={photo}
 										alt=""

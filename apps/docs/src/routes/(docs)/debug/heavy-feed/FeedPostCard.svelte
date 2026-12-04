@@ -88,7 +88,7 @@
 				{#if count === 1}
 					{@const only = post.photos[0]!}
 					<Lightbox.Trigger
-						index={0}
+						itemId="0"
 						aria-label="Open photo by {post.name}"
 						class="mt-2 block w-full cursor-pointer rounded-xl border border-neutral-200 p-0 outline-offset-2 focus-visible:outline-2 focus-visible:outline-sky-500 dark:border-neutral-800"
 					>
@@ -112,7 +112,7 @@
 					>
 						{#each post.photos as photo, i (i)}
 							<Lightbox.Trigger
-								index={i}
+								itemId={String(i)}
 								aria-label="Open photo {i + 1} of {count} by {post.name}"
 								class="{TILE_FOCUS} {count === 3 && i === 0 ? 'row-span-2' : ''} {cornerClass(
 									i,
@@ -143,7 +143,7 @@
 						{#each post.photos.slice(0, 4) as photo, i (i)}
 							{@const showOverlay = i === 3 && extra > 0}
 							<Lightbox.Trigger
-								index={i}
+								itemId={String(i)}
 								crossfade={showOverlay ? 'both' : undefined}
 								aria-label={showOverlay
 									? `Open all ${count} photos by ${post.name}`
@@ -189,7 +189,7 @@
 								<Lightbox.Slide
 									class="h-full min-w-full flex-[0_0_100%] px-4 pt-16 pb-24 sm:px-20 sm:pt-20"
 								>
-									<Lightbox.Item index={i}>
+									<Lightbox.Item index={i} itemId={String(i)}>
 										<Lightbox.Zoom>
 											<Lightbox.Media width={photo.width} height={photo.height}>
 												<img

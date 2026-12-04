@@ -33,7 +33,7 @@
 	}}
 >
 	<Lightbox.Trigger
-		index={0}
+		itemId={product.id}
 		class="group block w-full cursor-pointer rounded-xl border-none bg-transparent p-0 text-center {triggerFocusClass}"
 		crossfade="both"
 	>
@@ -62,6 +62,7 @@
 	<LightboxGallery
 		items={[
 			{
+				id: product.id,
 				src: product.src,
 				thumb: product.src,
 				alt: product.name,

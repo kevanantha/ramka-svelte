@@ -36,7 +36,8 @@
 	// its own target in `page.shallow`, which Back/Forward also restore. So
 	// this one derivation covers deep links, swipes and the Back button.
 	const urlId = $derived(page.shallow ? page.shallow.params?.id : page.params.id);
-	const urlIndex = $derived(galleryPhotos.findIndex((photo) => photo.id === urlId));
+	const urlPhoto = $derived(galleryPhotos.find((photo) => photo.id === urlId));
+	const photoIds = galleryPhotos.map((photo) => photo.id);
 
 	// Local state is the lightbox's source of truth; the URL mirrors it.
 	// Driving `open` straight from the URL would also work, but a trigger tap
@@ -49,18 +50,21 @@
 	// already in the HTML. That needs the portal skipped on deep-link visits
 	// (`deepLinkVisit` below): `document.body` doesn't exist on the server,
 	// so only an in-place viewer can be part of the server HTML.
-	const initialIndex = untrack(() => urlIndex);
-	let open = $state(initialIndex !== -1);
-	let index = $state(initialIndex === -1 ? 0 : initialIndex);
+	const initialPhoto = untrack(() => urlPhoto);
+	let open = $state(initialPhoto !== undefined);
+	let photoId = $state(initialPhoto?.id ?? galleryPhotos[0]!.id);
+	const activePhoto = $derived(
+		galleryPhotos.find((photo) => photo.id === photoId) ?? galleryPhotos[0]!
+	);
 
 	// Decided ONCE per mount: swapping the portal container would reparent an
 	// open viewer. Deep-link visits render the viewer in place, with
 	// `relative z-50` so the fixed viewer stacks above the docs page's sticky
 	// mobile header (z-40); portaled hosts win by document order and must not
 	// carry a z-index.
-	const deepLinkVisit = initialIndex !== -1;
+	const deepLinkVisit = initialPhoto !== undefined;
 
-	// Destination blur is the one exception to "an index with a trigger image
+	// Destination blur is the one exception to "an item with a trigger image
 	// gets no destination blur": on a deep-link visit there is no gesture, so
 	// no decoded trigger thumb to bridge from before hydration, while the blur
 	// placeholder is inline in the HTML and can paint first. Later in-session
@@ -98,10 +102,10 @@
 	// callbacks, so it can't echo back into history. URL-driven flips render
 	// without the morph by design: Back closing the viewer fades.
 	$effect(() => {
-		const next = urlIndex;
+		const next = urlPhoto;
 		untrack(() => {
-			if (next !== -1) {
-				index = next;
+			if (next) {
+				photoId = next.id;
 				open = true;
 			} else {
 				open = false;
@@ -125,7 +129,7 @@
 		if (nextOpen) {
 			// Opening pushes ONE entry, so Back closes the viewer instead of
 			// leaving the page.
-			void goto(`${BASE_PATH}/${galleryPhotos[index]!.id}`, { shallow: true });
+			void goto(`${BASE_PATH}/${activePhoto.id}`, { shallow: true });
 		} else {
 			// Gesture closes REWRITE the entry instead of popping it: a
 			// history.back() here would restore the popped entry's scroll in the
@@ -136,15 +140,15 @@
 	}
 
 	const title = $derived(
-		`${open ? photoPageTitle(galleryPhotos[index]!) : GALLERY_PAGE_TITLE} — ramka-svelte`
+		`${open ? photoPageTitle(activePhoto) : GALLERY_PAGE_TITLE} — ramka-svelte`
 	);
 
-	function handleValueChange(nextIndex: number) {
+	function handleValueChange(nextPhotoId: string) {
 		// Swipes and arrow keys REPLACE the entry: no history spam. Skipped
-		// while closed: a trigger tap reports its index before the open, and
+		// while closed: a trigger tap reports its photo before the open, and
 		// handleOpenChange writes that URL.
 		if (open) {
-			void goto(`${BASE_PATH}/${galleryPhotos[nextIndex]!.id}`, {
+			void goto(`${BASE_PATH}/${nextPhotoId}`, {
 				shallow: true,
 				replace: true
 			});
@@ -176,14 +180,14 @@
 		view-transition morph.
 	{/snippet}
 
-	<!-- `count` covers the items' registration, which never runs on the server:
+	<!-- `itemIds` covers the items' registration, which never runs on the server:
 	     without it a prerendered open page paints the counter as "5 of 0". -->
 	<Lightbox.Root
 		bind:open
 		onOpenChange={handleOpenChange}
-		bind:value={index}
+		bind:value={photoId}
 		onValueChange={handleValueChange}
-		count={galleryPhotos.length}
+		itemIds={photoIds}
 		loop
 		scrollTriggerIntoView={[
 			{ type: 'onChange', behavior: 'instant' },
@@ -195,11 +199,11 @@
 		     stays close to visual order. -->
 		<div class="lightbox-demo-masonry max-w-2xl">
 			<div class="lightbox-demo-masonry-grid">
-				{#each galleryPhotos as tile, tileIndex (tile.id)}
+				{#each galleryPhotos as tile (tile.id)}
 					<!-- The gap MUST be margin, not padding: the trigger is the morph
 					     target, and padding would grow its box past the image. -->
 					<Lightbox.Trigger
-						index={tileIndex}
+						itemId={tile.id}
 						class="block w-full cursor-pointer overflow-hidden rounded-xl border-none bg-transparent p-0 {triggerFocusClass}"
 						style="grid-row-end: span {masonrySpan(
 							tile
@@ -232,7 +236,7 @@
 			{items}
 			ariaLabel="Gallery photos"
 			backdrop="solid"
-			captionFallback={deepLinkVisit ? galleryPhotos[index]?.caption : undefined}
+			captionFallback={deepLinkVisit ? activePhoto.caption : undefined}
 			ssrSlideShift
 			{portalProps}
 		/>

@@ -35,7 +35,7 @@
 >
 	<!-- Hard-cut open (poster → video poster), dissolve on close (live frame → trigger). -->
 	<Lightbox.Trigger
-		index={0}
+		itemId={film.id}
 		crossfade="close"
 		class="group block w-full cursor-pointer rounded-xl border-none bg-transparent p-0 text-left {triggerFocusClass}"
 	>
@@ -73,6 +73,7 @@
 	<LightboxGallery
 		items={[
 			{
+				id: film.id,
 				src: film.poster,
 				thumb: film.poster,
 				alt: film.title,

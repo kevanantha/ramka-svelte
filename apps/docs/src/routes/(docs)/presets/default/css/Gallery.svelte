@@ -18,7 +18,8 @@
 <script lang="ts" module>
 	/** Item shape for the Gallery: pass the real intrinsic pixel size. */
 	export type LightboxItem = {
-		id?: string | number;
+		/** Stable id for this photo — becomes the Item's `itemId`; Triggers open it by this id. */
+		id: string;
 		src: string;
 		thumb: string;
 		alt: string;
@@ -112,7 +113,7 @@
 					? `--lb-snug-ratio-start: ${itemAspectRatio(items[0]!)}; --lb-snug-ratio-end: ${itemAspectRatio(items[items.length - 1]!)}`
 					: undefined}
 			>
-				{#each items as item, i (item.id ?? i)}
+				{#each items as item, i (item.id)}
 					<Lightbox.Slide
 						class={['lb-slide', snug && 'lb-slide-snug']}
 						style={snug ? `--lb-snug-ratio: ${itemAspectRatio(item)}` : undefined}
@@ -121,6 +122,7 @@
 						     already names, so only the solo shape needs a name here. -->
 						<Lightbox.Item
 							index={i}
+							itemId={item.id}
 							caption={item.caption ?? item.alt}
 							aria-roledescription="slide"
 							aria-label={solo ? `${i + 1} of ${items.length}` : undefined}
@@ -228,7 +230,7 @@
 			{#if !solo}
 				<Lightbox.ThumbnailStrip class="lb-thumbnail-strip lb-thumbnail-strip-desktop">
 					<Lightbox.ThumbnailStripTrack aria-label="Photo thumbnails">
-						{#each items as item, i (item.id ?? i)}
+						{#each items as item, i (item.id)}
 							<Lightbox.Thumbnail index={i}>
 								<img src={item.thumb} alt={item.alt} draggable="false" />
 							</Lightbox.Thumbnail>

@@ -3,7 +3,8 @@
 	import * as Lightbox from 'ramka-svelte/lightbox';
 
 	let open = $state(false);
-	let value = $state(0);
+	// The active Item's `itemId`.
+	let value = $state<string>();
 </script>
 
 <Lightbox.Root bind:open bind:value>

@@ -13,7 +13,8 @@
 <script lang="ts" module>
 	/** Item shape for the gallery: pass the real intrinsic pixel size. */
 	export type EditorialItem = {
-		id?: string | number;
+		/** Stable id for this photo — becomes the Item's `itemId`; Triggers open it by this id. */
+		id: string;
 		src: string;
 		thumb?: string;
 		alt: string;
@@ -46,7 +47,7 @@
 			aria-roledescription="carousel"
 			preload={2}
 		>
-			{#each items as item, i (item.id ?? i)}
+			{#each items as item, i (item.id)}
 				<!-- Caption + credit as one block for `Item`, rendered by `Caption`. -->
 				{#snippet figureCaption()}
 					{#if item.caption}<span class="elb-caption-text">{item.caption}</span
@@ -56,6 +57,7 @@
 					<Lightbox.Item
 						class="elb-item"
 						index={i}
+						itemId={item.id}
 						caption={item.caption || item.credit ? figureCaption : undefined}
 						aria-roledescription="slide"
 						aria-label="{i + 1} of {items.length}"

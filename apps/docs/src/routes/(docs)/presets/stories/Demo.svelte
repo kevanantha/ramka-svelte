@@ -74,10 +74,10 @@
 			Stories
 		</p>
 		<ul class="mt-3 flex snap-x snap-proximity scrollbar-none gap-4 overflow-x-auto px-1 pb-1">
-			{#each stories as item, i (item.id)}
+			{#each stories as item (item.id)}
 				<li class="flex w-16 shrink-0 snap-center scroll-mx-4 flex-col items-center gap-1.5">
 					<Lightbox.Trigger
-						index={i}
+						itemId={item.id}
 						class="stl-trigger"
 						aria-label="{item.name}’s story"
 						crossfade="both"

@@ -1,7 +1,9 @@
 <!--
   Accessible double-click-to-open tile:
 
-  - Preview: double-click opens via `handle.open` (pointer convenience).
+  - Preview: double-click opens via `handle.open(photo.id)` (pointer convenience).
+    `handle.open(itemId)` resolves this Trigger as the item's opener, so the
+    morph and focus return work for the double-click path too.
   - `Lightbox.Trigger`: explicit single-pointer control (WCAG 2.5.1) with
     native button semantics, keyboard (Enter/Space), and focus return.
   - The trigger's `morph` targets the preview; the library-injected
@@ -14,19 +16,17 @@
 
 	let {
 		handle,
-		photo,
-		index
+		photo
 	}: {
 		handle: Lightbox.LightboxHandle;
+		/** `id` is the Item's `itemId`. */
 		photo: { id: string; thumb: string; alt: string };
-		index: number;
 	} = $props();
 
 	let preview = $state<HTMLDivElement | null>(null);
 
-	const triggerId = $derived(photo.id);
-	const previewId = $derived(`${triggerId}-preview`);
-	const hintId = $derived(`${triggerId}-hint`);
+	const previewId = $derived(`${photo.id}-preview`);
+	const hintId = $derived(`${photo.id}-hint`);
 </script>
 
 <figure class="flex flex-col gap-2">
@@ -36,7 +36,7 @@
 		role="group"
 		aria-labelledby="{previewId}-label {hintId}"
 		class="relative overflow-hidden rounded-2xl bg-neutral-100 dark:bg-neutral-900"
-		ondblclick={() => handle.open(index, { triggerId })}
+		ondblclick={() => handle.open(photo.id)}
 	>
 		<p id="{previewId}-label" class="sr-only">{photo.alt}</p>
 		<img
@@ -52,8 +52,7 @@
 
 	<Lightbox.Trigger
 		{handle}
-		id={triggerId}
-		{index}
+		itemId={photo.id}
 		class="self-start rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm font-medium text-neutral-900 shadow-sm transition-colors hover:bg-neutral-50 focus:outline-none dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800 {triggerFocusClass}"
 	>
 		{#snippet children({ image, morph })}

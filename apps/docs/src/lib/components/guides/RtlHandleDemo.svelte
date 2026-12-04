@@ -1,7 +1,7 @@
 <!--
-  Navigation mirrors, indices do not. The in-viewer buttons jump by index and
-  land on the same photo they would in an LTR gallery — only the direction the
-  track travels to get there is flipped.
+  Navigation mirrors, item ids do not. The in-viewer buttons jump to an item
+  and land on the same photo they would in an LTR gallery — only the direction
+  the track travels to get there is flipped.
 
   These docs are an LTR page, and nothing here compensates for that: `dir` on
   Root reaches the portaled viewer by itself.
@@ -19,30 +19,31 @@
 		'rounded-full bg-black/60 px-3 py-1.5 text-xs font-medium text-white backdrop-blur transition hover:bg-black/75';
 
 	const lightbox = Lightbox.createHandle();
-	let index = $state(0);
+	let value = $state(lightboxImages[0]!.id);
 
 	const last = lightboxImages.length - 1;
 	const jumps = [
-		{ label: 'First (0)', index: 0 },
-		{ label: 'Index 3', index: 3 },
-		{ label: `Last (${last})`, index: last }
+		{ label: 'First', index: 0 },
+		{ label: 'Photo 4', index: 3 },
+		{ label: 'Last', index: last }
 	];
 </script>
 
 <div class="space-y-4" dir="rtl">
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<p class="text-sm text-neutral-600 dark:text-neutral-400">
-			גלריית תמונות · active index {index}
+			גלריית תמונות · active item {value}
 		</p>
-		<button type="button" onclick={() => lightbox.open(0)} class={btnClass}>פתיחת הגלריה</button>
+		<button type="button" onclick={() => lightbox.open(lightboxImages[0]!.id)} class={btnClass}>
+			פתיחת הגלריה
+		</button>
 	</div>
 
 	<TriggerGrid>
-		{#each lightboxImages as img, i (img.src)}
+		{#each lightboxImages as img (img.id)}
 			<Lightbox.Trigger
 				handle={lightbox}
-				id="rtl-photo-{i}"
-				index={i}
+				itemId={img.id}
 				class="block overflow-hidden rounded-2xl {triggerFocusClass}"
 			>
 				<TriggerImage src={img.thumb} alt={img.alt} />
@@ -50,7 +51,7 @@
 		{/each}
 	</TriggerGrid>
 
-	<Lightbox.Root handle={lightbox} dir="rtl" onValueChange={(value) => (index = value)}>
+	<Lightbox.Root handle={lightbox} dir="rtl" onValueChange={(itemId) => (value = itemId)}>
 		<LightboxGallery items={lightboxImages} ariaLabel="גלריית תמונות בגודל מלא">
 			{#snippet overlay()}
 				<div class="pointer-events-none absolute inset-x-0 top-3 z-40 flex justify-center">
@@ -59,7 +60,7 @@
 							<button
 								type="button"
 								data-rtl-goto={jump.index}
-								onclick={() => lightbox.goTo(jump.index)}
+								onclick={() => lightbox.goTo(lightboxImages[jump.index]!.id)}
 								class={overlayBtnClass}
 							>
 								{jump.label}

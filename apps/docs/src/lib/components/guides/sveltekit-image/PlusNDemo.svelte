@@ -1,4 +1,4 @@
-<!-- +N grid: indexes 0–1 have trigger images (no destination blur); 2+ use the LQIP. -->
+<!-- +N grid: the first two photos have trigger images (no destination blur); the rest use the LQIP. -->
 <script lang="ts">
 	import * as Lightbox from 'ramka-svelte/lightbox';
 	import LightboxGallery from '#lib/components/LightboxGallery.svelte';
@@ -9,10 +9,10 @@
 	import { a, b, c, d, galleryItem } from './photos';
 
 	const album = [
-		{ demo: a, alt: 'Mountain ridge' },
-		{ demo: b, alt: 'Sunlit valley' },
-		{ demo: c, alt: 'Green hills' },
-		{ demo: d, alt: 'Forest path' }
+		{ id: 'mountain-ridge', demo: a, alt: 'Mountain ridge' },
+		{ id: 'sunlit-valley', demo: b, alt: 'Sunlit valley' },
+		{ id: 'green-hills', demo: c, alt: 'Green hills' },
+		{ id: 'forest-path', demo: d, alt: 'Forest path' }
 	];
 	const visible = 2;
 	const extras = album.length - visible;
@@ -22,10 +22,10 @@
 	<Badge tone="sky">+N extras</Badge>
 	<Lightbox.Root morphTo="closest" awaitImageDecode={false}>
 		<div class="grid max-w-sm grid-cols-2 gap-0.5">
-			{#each album.slice(0, visible) as { demo, alt }, i (alt)}
+			{#each album.slice(0, visible) as { id, demo, alt }, i (id)}
 				{@const isOverlay = i === visible - 1 && extras > 0}
 				<Lightbox.Trigger
-					index={i}
+					itemId={id}
 					crossfade={isOverlay ? 'both' : undefined}
 					class="block cursor-pointer overflow-hidden bg-transparent p-0 {triggerFocusClass} {i ===
 					0
@@ -57,13 +57,13 @@
 		</div>
 
 		<LightboxGallery
-			items={album.map(({ demo, alt }) => galleryItem(demo, alt))}
+			items={album.map(({ id, demo, alt }) => galleryItem(id, demo, alt))}
 			ariaLabel="Plus-N SvelteKit image demo"
 			zoomControls={false}
 		>
 			{#snippet slide(item, index)}
 				{@const demo = album[index]!.demo}
-				<!-- Only overflow indexes lack a trigger image. -->
+				<!-- Only overflow items lack a trigger image. -->
 				{@const destinationBlur = index >= visible}
 				<Lightbox.Zoom>
 					<Lightbox.Media

@@ -36,7 +36,7 @@
 		>
 			{#each items as item, i (item.id)}
 				<Lightbox.Slide class="lightbox-demo-slide-pad h-full">
-					<Lightbox.Item index={i} caption={item.caption}>
+					<Lightbox.Item index={i} itemId={item.id} caption={item.caption}>
 						<div class="dynamic-items-exit-layer" data-removing={isRemoving(item) || undefined}>
 							<Lightbox.Zoom maxZoom={6}>
 								<Lightbox.Media

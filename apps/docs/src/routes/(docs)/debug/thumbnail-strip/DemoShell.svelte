@@ -47,7 +47,7 @@
 		<div class="grid grid-cols-3 gap-2 sm:grid-cols-6">
 			{#each photos.slice(0, TRIGGER_COUNT) as photo, i (photo.id)}
 				<Lightbox.Trigger
-					index={i}
+					itemId={photo.id}
 					crossfade={i === TRIGGER_COUNT - 1 ? 'both' : undefined}
 					class="relative aspect-square overflow-hidden rounded-lg bg-neutral-100 {triggerFocusClass} dark:bg-neutral-900"
 				>
@@ -79,7 +79,7 @@
 				>
 					{#each photos as photo, i (photo.id)}
 						<Lightbox.Slide class="lightbox-demo-slide-pad h-full">
-							<Lightbox.Item index={i} caption={photo.caption}>
+							<Lightbox.Item index={i} itemId={photo.id} caption={photo.caption}>
 								<Lightbox.Zoom maxZoom={4}>
 									<Lightbox.Media
 										width={photo.width}

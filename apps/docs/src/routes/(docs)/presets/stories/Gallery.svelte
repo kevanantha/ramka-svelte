@@ -15,7 +15,8 @@
 
 	/** Item shape for the gallery: pass the real intrinsic pixel size. */
 	export type StoryItem = {
-		id?: string | number;
+		/** Stable id for this story — becomes the Item's `itemId`; Triggers open it by this id. */
+		id: string;
 		name: string;
 		avatar: string;
 		video: string;
@@ -132,10 +133,11 @@
 						aria-roledescription="carousel"
 						preload={1}
 					>
-						{#each items as item, i (item.id ?? i)}
+						{#each items as item, i (item.id)}
 							<Lightbox.Slide class="stl-slide">
 								<Lightbox.Item
 									index={i}
+									itemId={item.id}
 									class="stl-item"
 									aria-roledescription="slide"
 									aria-label="{i + 1} of {items.length}"

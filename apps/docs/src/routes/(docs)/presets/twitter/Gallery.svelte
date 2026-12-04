@@ -18,7 +18,8 @@
 
 	/** Item shape for the gallery: pass the real intrinsic pixel size. */
 	export type TwitterItem = {
-		id?: string | number;
+		/** Stable id for this photo — becomes the Item's `itemId`; Triggers open it by this id. */
+		id: string;
 		src: string;
 		thumb: string;
 		alt: string;
@@ -75,10 +76,11 @@
 				aria-roledescription="carousel"
 				preload={1}
 			>
-				{#each items as item, i (item.id ?? i)}
+				{#each items as item, i (item.id)}
 					<Lightbox.Slide class="xlb-slide">
 						<Lightbox.Item
 							index={i}
+							itemId={item.id}
 							aria-roledescription="slide"
 							aria-label="{i + 1} of {items.length}"
 						>

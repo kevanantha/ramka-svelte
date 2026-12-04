@@ -18,7 +18,8 @@
 <script lang="ts" module>
 	/** Item shape for the gallery: pass the real intrinsic pixel size. */
 	export type StoreItem = {
-		id?: string | number;
+		/** Stable id for this photo — becomes the Item's `itemId`; Triggers open it by this id. */
+		id: string;
 		src: string;
 		thumb: string;
 		alt: string;
@@ -85,12 +86,13 @@
 				aria-roledescription="carousel"
 				preload={2}
 			>
-				{#each items as item, i (item.id ?? i)}
+				{#each items as item, i (item.id)}
 					<Lightbox.Slide class="slb-slide">
 						<!-- With the rail the item is a `tabpanel` its thumbnail tab
 						     already names, so only the single-image shape needs a name. -->
 						<Lightbox.Item
 							index={i}
+							itemId={item.id}
 							aria-roledescription="slide"
 							aria-label={multiple ? undefined : `${i + 1} of ${items.length}`}
 						>
@@ -128,7 +130,7 @@
 					class="slb-rail slb-chrome-gesture-hide"
 					aria-label="Product images"
 				>
-					{#each items as item, i (item.id ?? i)}
+					{#each items as item, i (item.id)}
 						<Lightbox.Thumbnail index={i} class="slb-rail-thumb">
 							<img src={item.thumb} alt={item.alt} draggable="false" />
 						</Lightbox.Thumbnail>

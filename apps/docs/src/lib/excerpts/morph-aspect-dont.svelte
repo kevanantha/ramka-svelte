@@ -7,7 +7,7 @@
 </script>
 
 <Lightbox.Root>
-	<Lightbox.Trigger index={0}>
+	<Lightbox.Trigger itemId="photo">
 		{#snippet children({ image })}
 			<!-- ❌ 1∶1 file. Media below is the full 3∶2 photo. -->
 			<enhanced:img {@attach image} src={squareThumb} alt="Photo" class="size-full object-cover" />
@@ -19,7 +19,7 @@
 		<Lightbox.Content>
 			<Lightbox.Slides>
 				<Lightbox.Slide>
-					<Lightbox.Item index={0}>
+					<Lightbox.Item index={0} itemId="photo">
 						<Lightbox.Zoom>
 							<Lightbox.Media {width} {height}>
 								<enhanced:img src={photo} alt="Photo" sizes="100vw" fetchpriority="high" />

@@ -9,8 +9,8 @@
 	import { a, b, galleryItem } from './photos';
 
 	const team = [
-		{ name: 'Ava Chen', initials: 'AC', color: '#2a7ab5', demo: a },
-		{ name: 'Jules Okonkwo', initials: 'JO', color: '#c93c20', demo: b }
+		{ id: 'ava-chen', name: 'Ava Chen', initials: 'AC', color: '#2a7ab5', demo: a },
+		{ id: 'jules-okonkwo', name: 'Jules Okonkwo', initials: 'JO', color: '#c93c20', demo: b }
 	];
 </script>
 
@@ -18,10 +18,10 @@
 	<Badge tone="violet">Non-image trigger</Badge>
 	<Lightbox.Root>
 		<ul class="flex flex-wrap gap-6">
-			{#each team as person, i (person.name)}
+			{#each team as person (person.id)}
 				<li class="flex w-20 flex-col items-center gap-2">
 					<Lightbox.Trigger
-						index={i}
+						itemId={person.id}
 						crossfade="both"
 						class="size-16 cursor-pointer overflow-hidden rounded-full bg-transparent p-0 {triggerFocusClass}"
 					>
@@ -40,7 +40,7 @@
 		</ul>
 
 		<LightboxGallery
-			items={team.map((p) => galleryItem(p.demo, `Portrait of ${p.name}`, p.name))}
+			items={team.map((p) => galleryItem(p.id, p.demo, `Portrait of ${p.name}`, p.name))}
 			ariaLabel="Non-image trigger SvelteKit image demo"
 			zoomControls={false}
 		>

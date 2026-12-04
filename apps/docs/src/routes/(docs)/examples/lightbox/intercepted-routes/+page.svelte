@@ -102,5 +102,5 @@
 </ExampleShell>
 
 {#if modalIndex !== -1}
-	<PhotoModal initialIndex={modalIndex} />
+	<PhotoModal initialPhotoId={interceptedPhotos[modalIndex]!.id} />
 {/if}

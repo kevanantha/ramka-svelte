@@ -8,9 +8,9 @@
 
 <Lightbox.Root>
 	<div class="grid max-w-md grid-cols-3 gap-2">
-		{#each docsHero as img, i (img.src)}
+		{#each docsHero as img (img.id)}
 			<Lightbox.Trigger
-				index={i}
+				itemId={img.id}
 				class="block aspect-square overflow-hidden rounded-lg bg-transparent p-0 {triggerFocusClass}"
 			>
 				{#snippet children({ image })}

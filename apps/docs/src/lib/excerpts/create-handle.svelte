@@ -2,16 +2,15 @@
 <script lang="ts">
 	import * as Lightbox from 'ramka-svelte/lightbox';
 
+	// ids: 'photo-1', 'photo-2', …
 	let { images }: { images: { id: string; src: string; alt: string }[] } = $props(); // @docs-hide
 
 	const lightbox = Lightbox.createHandle();
 </script>
 
-<button type="button" onclick={() => lightbox.open(0, { triggerId: 'photo-0' })}>
-	View gallery
-</button>
-{#each images as img, i (img.id)}
-	<Lightbox.Trigger handle={lightbox} id="photo-{i}" index={i}>
+<button type="button" onclick={() => lightbox.open('photo-1')}> View gallery </button>
+{#each images as img (img.id)}
+	<Lightbox.Trigger handle={lightbox} itemId={img.id}>
 		<img src={img.src} alt={img.alt} />
 	</Lightbox.Trigger>
 {/each}
@@ -23,7 +22,7 @@
 			<Lightbox.Slides>
 				{#each images as img, i (img.id)}
 					<Lightbox.Slide>
-						<Lightbox.Item index={i}>
+						<Lightbox.Item index={i} itemId={img.id}>
 							<Lightbox.Zoom>
 								<Lightbox.Media>
 									<img src={img.src} alt={img.alt} />
