@@ -10,7 +10,7 @@
 </script>
 
 <Lightbox.Root {viewTransition}>
-	<Lightbox.Trigger index={0} data-testid="trigger">Open</Lightbox.Trigger>
+	<Lightbox.Trigger itemId="0" data-testid="trigger">Open</Lightbox.Trigger>
 	<Lightbox.Portal>
 		<Lightbox.Content data-testid="content" aria-label="Test lightbox">Content</Lightbox.Content>
 	</Lightbox.Portal>

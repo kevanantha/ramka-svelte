@@ -23,7 +23,7 @@ function buttonAttrs(html: string, testid: string): string {
 
 describe('LightboxTrigger server rendering (SSR-open pages)', () => {
 	it('stamps data-morph-target on the active trigger and ships the hide rule', () => {
-		const html = renderToString(TriggerSSR, { props: { root: { open: true, value: 1 } } });
+		const html = renderToString(TriggerSSR, { props: { root: { open: true, value: '1' } } });
 
 		// The active trigger is hidden from the very first paint: the attribute is
 		// stamped on the trigger root (the server cannot know about morphRef
@@ -44,7 +44,7 @@ describe('LightboxTrigger server rendering (SSR-open pages)', () => {
 		// what `closest` resolves to after hydration whenever the active trigger
 		// is registered (it is — it's in this same markup).
 		const html = renderToString(TriggerSSR, {
-			props: { root: { open: true, value: 2, morphTo: 'closest' } }
+			props: { root: { open: true, value: '2', morphTo: 'closest' } }
 		});
 		expect(buttonAttrs(html, 'trigger-2')).toContain('data-morph-target');
 		expect(buttonAttrs(html, 'trigger-0')).not.toContain('data-morph-target');
@@ -52,7 +52,7 @@ describe('LightboxTrigger server rendering (SSR-open pages)', () => {
 
 	it('stamps nothing under morphTo="origin" — a server render has no opening trigger', () => {
 		const html = renderToString(TriggerSSR, {
-			props: { root: { open: true, value: 1, morphTo: 'origin' } }
+			props: { root: { open: true, value: '1', morphTo: 'origin' } }
 		});
 		for (const i of [0, 1, 2]) {
 			expect(buttonAttrs(html, `trigger-${i}`)).not.toContain('data-morph-target');

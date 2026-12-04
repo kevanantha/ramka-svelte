@@ -9,7 +9,7 @@
 		<Lightbox.Content data-testid="content" aria-label="Drag dismiss guard">
 			<SlidesHost>
 				{#snippet children(i)}
-					<Lightbox.Item index={i}>
+					<Lightbox.Item index={i} itemId={String(i)}>
 						<img data-testid="media" src="test.jpg" alt="test" />
 					</Lightbox.Item>
 				{/snippet}

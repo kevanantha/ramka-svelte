@@ -10,7 +10,7 @@
 			<Lightbox.Stage data-testid="stage">
 				<SlidesHost>
 					{#snippet children()}
-						<Lightbox.Item index={0}>
+						<Lightbox.Item index={0} itemId="0">
 							{#snippet children({ image })}
 								<!-- Empty letterbox beside a contain-fit image — Stage-wide
 								     hit target, so this should start a pull. -->

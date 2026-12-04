@@ -9,7 +9,7 @@
 		<Lightbox.Content data-testid="content" aria-label="Controls test">
 			<SlidesHost>
 				{#snippet children()}
-					<Lightbox.Item index={0}>
+					<Lightbox.Item index={0} itemId="0">
 						<img src="test.jpg" alt="test" />
 					</Lightbox.Item>
 				{/snippet}

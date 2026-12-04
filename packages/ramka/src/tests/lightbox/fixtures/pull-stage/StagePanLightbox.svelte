@@ -13,7 +13,7 @@
 			<Lightbox.Stage data-testid="stage">
 				<SlidesHost>
 					{#snippet children()}
-						<Lightbox.Item index={0}>
+						<Lightbox.Item index={0} itemId="0">
 							<Lightbox.Zoom maxZoom={4}>
 								<ZoomCapture {zoomRef} />
 								<Lightbox.Media width={400} height={300}>

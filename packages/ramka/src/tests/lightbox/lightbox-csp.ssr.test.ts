@@ -18,7 +18,7 @@ import DetachedTriggerCSP from './fixtures/misc/DetachedTriggerCSP.svelte';
 const NONCE = 'test-nonce-value';
 
 /** An open gallery exercising all three hoistable-style owners (Trigger, Slides, Media). */
-const openGallery = { value: 1, items: 2, mediaHeight: 600, inPlace: true };
+const openGallery = { value: '1', items: 2, mediaHeight: 600, inPlace: true };
 
 const renderToHtml = renderToString;
 // Svelte: the provider alone carries the nonce (no render-call option).

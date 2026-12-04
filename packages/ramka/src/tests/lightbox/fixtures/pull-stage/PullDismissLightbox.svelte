@@ -17,7 +17,7 @@
 		<Lightbox.Content data-testid="content" aria-label={label} {pullToClose}>
 			<SlidesHost>
 				{#snippet children()}
-					<Lightbox.Item index={0}>
+					<Lightbox.Item index={0} itemId="0">
 						{#if withZoom}
 							<Lightbox.Zoom maxZoom={4}>
 								<ZoomCapture {zoomRef} />

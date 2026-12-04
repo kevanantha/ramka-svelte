@@ -10,13 +10,13 @@
 </script>
 
 <Lightbox.Root open>
-	<Lightbox.Trigger index={0}>open</Lightbox.Trigger>
+	<Lightbox.Trigger itemId="0">open</Lightbox.Trigger>
 	<Lightbox.Portal>
 		<Lightbox.Content aria-label="Keyed ThumbnailStrip test">
 			<Lightbox.Slides data-testid="slides" aria-label="Slides">
 				{#each ids as id, i (id)}
 					<Lightbox.Slide>
-						<Lightbox.Item index={i}>item {id}</Lightbox.Item>
+						<Lightbox.Item index={i} itemId={String(i)}>item {id}</Lightbox.Item>
 					</Lightbox.Slide>
 				{/each}
 			</Lightbox.Slides>

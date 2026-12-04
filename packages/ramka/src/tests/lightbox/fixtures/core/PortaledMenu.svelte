@@ -16,13 +16,15 @@
 	};
 </script>
 
-<Lightbox.Root open value={0}>
+<Lightbox.Root open value="0">
 	<Lightbox.Portal>
 		<Lightbox.Content data-testid="content" aria-label="Portal key test">
 			<button data-testid="portaled-menu-item" type="button" {@attach toBodyHost}>Download</button>
 			<SlidesHost preload={1} count={3}>
 				{#snippet children(i)}
-					<Lightbox.Item index={i} data-testid="item-{i}">Item {i}</Lightbox.Item>
+					<Lightbox.Item index={i} itemId={String(i)} data-testid="item-{i}">
+						Item {i}
+					</Lightbox.Item>
 				{/snippet}
 			</SlidesHost>
 		</Lightbox.Content>

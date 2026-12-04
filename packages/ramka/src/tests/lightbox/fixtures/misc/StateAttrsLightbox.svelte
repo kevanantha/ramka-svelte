@@ -6,13 +6,13 @@
 	import * as Lightbox from '../../../../lib/lightbox';
 </script>
 
-<Lightbox.Root open value={0}>
-	<Lightbox.Trigger index={0} data-testid="trigger-0">
+<Lightbox.Root open value="0">
+	<Lightbox.Trigger itemId="0" data-testid="trigger-0">
 		{#snippet children({ image, morph })}
 			<img {@attach image} {@attach morph} data-testid="morph-el" src="thumb.jpg" alt="thumb" />
 		{/snippet}
 	</Lightbox.Trigger>
-	<Lightbox.Trigger index={1}>
+	<Lightbox.Trigger itemId="1">
 		<img src="thumb-b.jpg" alt="thumb b" />
 	</Lightbox.Trigger>
 	<Lightbox.Portal>
@@ -23,7 +23,7 @@
 			<Lightbox.Caption />
 			<Lightbox.Slides>
 				<Lightbox.Slide>
-					<Lightbox.Item index={0} caption="First">
+					<Lightbox.Item index={0} itemId="0" caption="First">
 						<Lightbox.Zoom maxZoom={4}>
 							<Lightbox.Media width={800} height={600}>
 								<img src="full.jpg" alt="full" width={800} height={600} />
@@ -34,7 +34,7 @@
 					</Lightbox.Item>
 				</Lightbox.Slide>
 				<Lightbox.Slide>
-					<Lightbox.Item index={1} caption="Second">
+					<Lightbox.Item index={1} itemId="1" caption="Second">
 						<img src="full-b.jpg" alt="full b" />
 					</Lightbox.Item>
 				</Lightbox.Slide>

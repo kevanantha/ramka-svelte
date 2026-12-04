@@ -4,12 +4,16 @@
 	import SlidesHost from '../SlidesHost.svelte';
 </script>
 
-<Lightbox.Root open value={0}>
+<Lightbox.Root open value="0">
 	<Lightbox.Portal>
 		<Lightbox.Content aria-label="Test">
 			<SlidesHost count={2}>
 				{#snippet children(i)}
-					<Lightbox.Item index={i} caption={i === 0 ? 'Registered caption' : undefined}>
+					<Lightbox.Item
+						index={i}
+						itemId={String(i)}
+						caption={i === 0 ? 'Registered caption' : undefined}
+					>
 						Item {i}
 					</Lightbox.Item>
 				{/snippet}

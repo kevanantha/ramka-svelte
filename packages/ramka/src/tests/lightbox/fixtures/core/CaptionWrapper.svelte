@@ -6,12 +6,12 @@
 	let { text }: { text: string } = $props();
 </script>
 
-<Lightbox.Root open value={0}>
+<Lightbox.Root open value="0">
 	<Lightbox.Portal>
 		<Lightbox.Content aria-label="Reactive caption test">
 			<SlidesHost>
 				{#snippet children(i)}
-					<Lightbox.Item index={i} caption={text}>Item 0</Lightbox.Item>
+					<Lightbox.Item index={i} itemId={String(i)} caption={text}>Item 0</Lightbox.Item>
 				{/snippet}
 			</SlidesHost>
 			<Lightbox.Caption data-testid="reactive-caption" />

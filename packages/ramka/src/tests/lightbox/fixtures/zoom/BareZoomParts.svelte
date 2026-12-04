@@ -15,7 +15,7 @@
 			<Lightbox.Content aria-label="Default maxZoom">
 				<SlidesHost>
 					{#snippet children()}
-						<Lightbox.Item index={0}>
+						<Lightbox.Item index={0} itemId="0">
 							<Lightbox.Zoom>
 								<div>No image</div>
 							</Lightbox.Zoom>

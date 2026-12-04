@@ -144,7 +144,7 @@ describe('Lightbox', () => {
 		});
 
 		it('active item has aria-hidden="false", inactive has aria-hidden="true"', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 0 });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '0' });
 			expect(screen.getByTestId('item-0')).toHaveAttribute('aria-hidden', 'false');
 			expect(screen.getByTestId('item-1')).toHaveAttribute('aria-hidden', 'true');
 		});
@@ -343,7 +343,7 @@ describe('Lightbox', () => {
 			});
 			fireEvent.keyDown(screen.getByTestId('content'), { key: 'ArrowRight' });
 			expect(onKeyDown).toHaveBeenCalledTimes(1);
-			expect(onValueChange).toHaveBeenCalledWith(1, { source: 'keyboard' });
+			expect(onValueChange).toHaveBeenCalledWith('1', { index: 1, source: 'keyboard' });
 		});
 
 		it('preserves internal attributes while passing through consumer props', () => {
@@ -490,18 +490,18 @@ describe('Lightbox', () => {
 
 	describe('active index and navigation', () => {
 		it('defaultValue sets the initial active item', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 2 });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '2' });
 			expect(screen.getByTestId('item-2')).toHaveAttribute('aria-hidden', 'false');
 		});
 
 		it('controlled value prop drives active index', async () => {
 			const { rerender } = render(TestLightbox, {
 				defaultOpen: true,
-				value: 0,
+				value: '0',
 				onValueChange: noop
 			});
 			expect(screen.getByTestId('item-0')).toHaveAttribute('aria-hidden', 'false');
-			await rerender({ defaultOpen: true, value: 2, onValueChange: noop });
+			await rerender({ defaultOpen: true, value: '2', onValueChange: noop });
 			expect(screen.getByTestId('item-2')).toHaveAttribute('aria-hidden', 'false');
 		});
 
@@ -509,69 +509,69 @@ describe('Lightbox', () => {
 			const spy = vi.fn();
 			render(TestLightbox, { defaultOpen: true, onValueChange: spy });
 			fireEvent.click(screen.getByTestId('next'));
-			expect(spy).toHaveBeenCalledWith(1, { source: 'button' });
+			expect(spy).toHaveBeenCalledWith('1', { index: 1, source: 'button' });
 		});
 
 		it('Previous button navigates backward', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 1 });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '1' });
 			fireEvent.click(screen.getByTestId('prev'));
 			expect(screen.getByTestId('item-0')).toHaveAttribute('aria-hidden', 'false');
 		});
 
 		it('Next button navigates forward', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 0 });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '0' });
 			fireEvent.click(screen.getByTestId('next'));
 			expect(screen.getByTestId('item-1')).toHaveAttribute('aria-hidden', 'false');
 		});
 
 		it('Previous is disabled at index 0 when loop=false', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 0 });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '0' });
 			expect(screen.getByTestId('prev')).toBeDisabled();
 		});
 
 		it('Next is disabled at last index when loop=false', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 2, itemCount: 3 });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '2', itemCount: 3 });
 			expect(screen.getByTestId('next')).toBeDisabled();
 		});
 
 		it('Previous wraps to last when loop=true', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 0, loop: true });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '0', loop: true });
 			fireEvent.click(screen.getByTestId('prev'));
 			expect(screen.getByTestId('item-2')).toHaveAttribute('aria-hidden', 'false');
 		});
 
 		it('Next wraps to first when loop=true', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 2, loop: true });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '2', loop: true });
 			fireEvent.click(screen.getByTestId('next'));
 			expect(screen.getByTestId('item-0')).toHaveAttribute('aria-hidden', 'false');
 		});
 
 		it('ArrowRight in Content navigates forward', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 0 });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '0' });
 			fireEvent.keyDown(screen.getByTestId('content'), { key: 'ArrowRight' });
 			expect(screen.getByTestId('item-1')).toHaveAttribute('aria-hidden', 'false');
 		});
 
 		it('ArrowLeft in Content navigates backward', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 1 });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '1' });
 			fireEvent.keyDown(screen.getByTestId('content'), { key: 'ArrowLeft' });
 			expect(screen.getByTestId('item-0')).toHaveAttribute('aria-hidden', 'false');
 		});
 
 		it('Home key navigates to first item', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 2 });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '2' });
 			fireEvent.keyDown(screen.getByTestId('content'), { key: 'Home' });
 			expect(screen.getByTestId('item-0')).toHaveAttribute('aria-hidden', 'false');
 		});
 
 		it('End key navigates to last item', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 0 });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '0' });
 			fireEvent.keyDown(screen.getByTestId('content'), { key: 'End' });
 			expect(screen.getByTestId('item-2')).toHaveAttribute('aria-hidden', 'false');
 		});
 
 		it('arrow keys respect loop boundaries', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 0, loop: false });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '0', loop: false });
 			fireEvent.keyDown(screen.getByTestId('content'), { key: 'ArrowLeft' });
 			expect(screen.getByTestId('item-0')).toHaveAttribute('aria-hidden', 'false');
 		});
@@ -789,7 +789,7 @@ describe('Lightbox', () => {
 
 	describe('item rendering and preload', () => {
 		it('only active + preload neighbors are in the DOM', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 1, itemCount: 5, preload: 1 });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '1', itemCount: 5, preload: 1 });
 			expect(screen.getByTestId('item-0')).toBeInTheDocument();
 			expect(screen.getByTestId('item-1')).toBeInTheDocument();
 			expect(screen.getByTestId('item-2')).toBeInTheDocument();
@@ -798,13 +798,13 @@ describe('Lightbox', () => {
 		});
 
 		it('items outside preload window are not rendered', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 0, itemCount: 5, preload: 0 });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '0', itemCount: 5, preload: 0 });
 			expect(screen.getByTestId('item-0')).toBeInTheDocument();
 			expect(screen.queryByTestId('item-1')).toBeNull();
 		});
 
 		it('preload=0 renders only the active item', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 2, itemCount: 5, preload: 0 });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '2', itemCount: 5, preload: 0 });
 			expect(screen.getByTestId('item-2')).toBeInTheDocument();
 			expect(screen.queryByTestId('item-0')).toBeNull();
 			expect(screen.queryByTestId('item-1')).toBeNull();
@@ -813,7 +813,7 @@ describe('Lightbox', () => {
 		});
 
 		it('preload=2 renders 5 items centered on active', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 3, itemCount: 7, preload: 2 });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '3', itemCount: 7, preload: 2 });
 			expect(screen.queryByTestId('item-0')).toBeNull();
 			expect(screen.getByTestId('item-1')).toBeInTheDocument();
 			expect(screen.getByTestId('item-2')).toBeInTheDocument();
@@ -825,7 +825,7 @@ describe('Lightbox', () => {
 
 		it('render-prop children receive { active, visible } state', () => {
 			// Svelte: the render prop is Item's `children` snippet, which receives the state.
-			render(TestLightbox, { defaultOpen: true, defaultValue: 0, renderPropItems: true });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '0', renderPropItems: true });
 			const activeItem = screen.getByTestId('render-prop-0');
 			expect(activeItem).toHaveAttribute('data-active', 'true');
 			expect(activeItem).toHaveAttribute('data-visible', 'true');
@@ -833,7 +833,7 @@ describe('Lightbox', () => {
 
 		it('render-prop active is true only for active item', () => {
 			// Svelte: the render prop is Item's `children` snippet, which receives the state.
-			render(TestLightbox, { defaultOpen: true, defaultValue: 0, renderPropItems: true });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '0', renderPropItems: true });
 			const activeItem = screen.getByTestId('render-prop-0');
 			const inactiveItem = screen.getByTestId('render-prop-1');
 			expect(activeItem).toHaveAttribute('data-active', 'true');
@@ -862,7 +862,7 @@ describe('Lightbox', () => {
 		it('at index 0 with loop, last item is within preload distance', () => {
 			render(TestLightbox, {
 				defaultOpen: true,
-				defaultValue: 0,
+				defaultValue: '0',
 				itemCount: 5,
 				preload: 1,
 				loop: true
@@ -877,7 +877,7 @@ describe('Lightbox', () => {
 		it('at last index with loop, first item is within preload distance', () => {
 			render(TestLightbox, {
 				defaultOpen: true,
-				defaultValue: 4,
+				defaultValue: '4',
 				itemCount: 5,
 				preload: 1,
 				loop: true
@@ -892,7 +892,7 @@ describe('Lightbox', () => {
 		it('circular distance calculation is correct with preload=2', () => {
 			render(TestLightbox, {
 				defaultOpen: true,
-				defaultValue: 0,
+				defaultValue: '0',
 				itemCount: 6,
 				preload: 2,
 				loop: true
@@ -946,23 +946,23 @@ describe('Lightbox', () => {
 
 	describe('caption and counter', () => {
 		it('caption displays the active item caption text', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 0, withCaptions: true });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '0', withCaptions: true });
 			expect(screen.getByTestId('caption').textContent).toBe('Caption 0');
 		});
 
 		it('caption updates when navigating', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 0, withCaptions: true });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '0', withCaptions: true });
 			fireEvent.click(screen.getByTestId('next'));
 			expect(screen.getByTestId('caption').textContent).toBe('Caption 1');
 		});
 
 		it('caption renders nothing when no caption is set', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 0 });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '0' });
 			expect(screen.getByTestId('caption').textContent).toBe('');
 		});
 
 		it('caption has data-has-caption only when caption exists', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 0, withCaptions: true });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '0', withCaptions: true });
 			expect(screen.getByTestId('caption')).toHaveAttribute('data-has-caption');
 		});
 
@@ -991,21 +991,24 @@ describe('Lightbox', () => {
 		});
 
 		it('counter displays "1 / N" format', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 0, itemCount: 5 });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '0', itemCount: 5 });
 			expect(screen.getByTestId('counter').textContent).toBe('1 / 5');
 		});
 
 		it('counter render-prop receives { current, total }', () => {
 			// Svelte: the render prop is Counter's `children` snippet.
-			render(CounterGallery, { value: 2, custom: true });
+			render(CounterGallery, { value: '2', custom: true });
 			expect(screen.getByTestId('counter').textContent).toBe('3 of 4');
 		});
 
-		// 'paints the `count` fallback on the server, where items cannot
+		// 'paints the `itemIds` fallback on the server, where items cannot
 		// register': in lightbox.core.ssr.test.ts (server-compiled components).
 
-		it('ignores `count` once mounted items have registered', () => {
-			render(CounterGallery, { value: 0, count: 99 });
+		it('ignores `itemIds` once mounted items have registered', () => {
+			render(CounterGallery, {
+				value: '0',
+				itemIds: Array.from({ length: 99 }, (_, i) => String(i))
+			});
 			// The live registry wins — a stale prop can't drift the total.
 			expect(screen.getByTestId('counter').textContent).toBe('1 / 4');
 		});
@@ -1017,34 +1020,34 @@ describe('Lightbox', () => {
 
 	describe('thumbnail navigation', () => {
 		it('clicking a thumbnail changes the active index', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 0, withThumbnails: true });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '0', withThumbnails: true });
 			fireEvent.click(screen.getByTestId('thumb-2'));
 			expect(screen.getByTestId('item-2')).toHaveAttribute('aria-hidden', 'false');
 		});
 
 		it('active thumbnail has aria-selected="true" and tabIndex=0', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 1, withThumbnails: true });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '1', withThumbnails: true });
 			const active = screen.getByTestId('thumb-1');
 			expect(active).toHaveAttribute('aria-selected', 'true');
 			expect(active).toHaveAttribute('tabindex', '0');
 		});
 
 		it('inactive thumbnails have aria-selected="false" and tabIndex=-1', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 0, withThumbnails: true });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '0', withThumbnails: true });
 			const inactive = screen.getByTestId('thumb-1');
 			expect(inactive).toHaveAttribute('aria-selected', 'false');
 			expect(inactive).toHaveAttribute('tabindex', '-1');
 		});
 
 		it('ArrowRight in ThumbnailGroup navigates between thumbnails', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 0, withThumbnails: true });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '0', withThumbnails: true });
 			screen.getByTestId('thumb-0').focus();
 			fireEvent.keyDown(screen.getByTestId('thumb-group'), { key: 'ArrowRight' });
 			expect(document.activeElement).toBe(screen.getByTestId('thumb-1'));
 		});
 
 		it('a plain ThumbnailGroup keeps the browser focus scroll', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 0, withThumbnails: true });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '0', withThumbnails: true });
 			screen.getByTestId('thumb-0').focus();
 			const focus = vi.spyOn(screen.getByTestId('thumb-1'), 'focus');
 			fireEvent.keyDown(screen.getByTestId('thumb-group'), { key: 'ArrowRight' });
@@ -1052,7 +1055,7 @@ describe('Lightbox', () => {
 		});
 
 		it('Home/End in ThumbnailGroup jump to first/last', () => {
-			render(TestLightbox, { defaultOpen: true, defaultValue: 1, withThumbnails: true });
+			render(TestLightbox, { defaultOpen: true, defaultValue: '1', withThumbnails: true });
 			screen.getByTestId('thumb-1').focus();
 			fireEvent.keyDown(screen.getByTestId('thumb-group'), { key: 'End' });
 			expect(document.activeElement).toBe(screen.getByTestId('thumb-2'));
@@ -1063,7 +1066,7 @@ describe('Lightbox', () => {
 		it('loop wrapping works in ThumbnailGroup', () => {
 			render(TestLightbox, {
 				defaultOpen: true,
-				defaultValue: 2,
+				defaultValue: '2',
 				withThumbnails: true,
 				loop: true
 			});
@@ -1124,10 +1127,10 @@ describe('Lightbox', () => {
 				items: [{ 'data-testid': 'item-0' }, { 'data-testid': 'item-1' }]
 			});
 			expect(handle.isOpen).toBe(false);
-			act(() => handle.open(1));
+			act(() => handle.open('1'));
 			expect(handle.isOpen).toBe(true);
 			expect(screen.getByTestId('item-1')).toHaveAttribute('aria-hidden', 'false');
-			act(() => handle.goTo(0));
+			act(() => handle.goTo('0'));
 			expect(screen.getByTestId('item-0')).toHaveAttribute('aria-hidden', 'false');
 			act(() => handle.close());
 			expect(handle.isOpen).toBe(false);
@@ -1144,14 +1147,18 @@ describe('Lightbox', () => {
 			expect(screen.getByTestId('content')).toBeInTheDocument();
 		});
 
-		it('handle.open(index, { triggerId }) associates the opening trigger', () => {
+		it('two Triggers sharing an itemId: the clicked one is the opener', () => {
 			const handle = createHandle();
-			const onValueChange = vi.fn();
-			render(TwoTriggers, { handle, onValueChange, ids: ['hero-a', 'hero-b'] });
-			act(() => handle.open(0, { triggerId: 'hero-b' }));
+			render(TwoTriggers, { handle, ids: ['hero-a', 'hero-b'] });
+			fireEvent.click(screen.getByTestId('trigger-b'));
 			expect(screen.getByTestId('content')).toBeInTheDocument();
-			expect(onValueChange).toHaveBeenCalledWith(0, { source: 'imperative' });
-			expect(screen.getByTestId('trigger-b')).toHaveAttribute('data-active');
+			expect(screen.getByTestId('trigger-b')).toHaveAttribute('aria-expanded', 'true');
+			expect(screen.getByTestId('trigger-b')).toHaveAttribute(
+				'aria-controls',
+				screen.getByTestId('content').id
+			);
+			expect(screen.getByTestId('trigger-a')).toHaveAttribute('aria-expanded', 'false');
+			expect(screen.getByTestId('trigger-a')).not.toHaveAttribute('aria-controls');
 		});
 
 		it('detached Trigger with handle opens the Root', () => {
@@ -1159,7 +1166,7 @@ describe('Lightbox', () => {
 			render(DetachedTrigger, {
 				handle,
 				triggerId: 'detached',
-				triggerIndex: 0,
+				triggerItemId: '0',
 				triggerTestId: 'detached-trigger',
 				triggerLabel: 'Open'
 			});
@@ -1171,17 +1178,17 @@ describe('Lightbox', () => {
 			expect(screen.getByTestId('detached-trigger')).toHaveAttribute('data-active');
 		});
 
-		it('handle.open with triggerId associates a detached Trigger', () => {
+		it('handle.open(itemId) marks a detached Trigger with that itemId active', () => {
 			const handle = createHandle();
 			render(DetachedTrigger, {
 				handle,
 				triggerId: 'tile-1',
-				triggerIndex: 1,
+				triggerItemId: '1',
 				triggerTestId: 'tile-1',
 				triggerLabel: 'Tile 1',
 				itemCount: 2
 			});
-			act(() => handle.open(undefined, { triggerId: 'tile-1' }));
+			act(() => handle.open('1'));
 			expect(screen.getByTestId('item-1')).toHaveAttribute('aria-hidden', 'false');
 			expect(screen.getByTestId('tile-1')).toHaveAttribute('data-active');
 		});
@@ -1250,14 +1257,14 @@ describe('Lightbox', () => {
 		});
 
 		it('navigation with itemCount === 1 stays at index 0', () => {
-			render(TestLightbox, { defaultOpen: true, itemCount: 1, defaultValue: 0 });
+			render(TestLightbox, { defaultOpen: true, itemCount: 1, defaultValue: '0' });
 			fireEvent.click(screen.getByTestId('next'));
 			expect(screen.getByTestId('item-0')).toHaveAttribute('aria-hidden', 'false');
 		});
 
 		it('compound component outside context throws meaningful error', () => {
 			expect(() => {
-				render(Lightbox.Trigger, { index: 0 });
+				render(Lightbox.Trigger, { itemId: '0' });
 			}).toThrow(
 				'Lightbox.Trigger must be used within a Lightbox.Root, or passed a handle from Lightbox.createHandle()'
 			);

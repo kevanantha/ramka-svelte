@@ -64,7 +64,7 @@ describe('Lightbox.CSPProvider (client-inserted hoistables)', () => {
 	it('stamps the nonce on every hoistable a full open gallery inserts (Trigger, Slides, Media)', () => {
 		render(CSPGallery, {
 			nonce: NONCE,
-			value: 0,
+			value: '0',
 			items: 1,
 			mediaHeight: 533,
 			ssrSlideShift: true,

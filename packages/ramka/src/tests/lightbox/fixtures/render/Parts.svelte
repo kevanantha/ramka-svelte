@@ -34,7 +34,7 @@
 		onItemState
 	}: {
 		root?: Omit<LightboxRootProps, 'children'>;
-		trigger?: Omit<LightboxTriggerProps, 'index' | 'children'> & Data;
+		trigger?: Omit<LightboxTriggerProps, 'itemId' | 'children'> & Data;
 		backdrop?: LightboxBackdropProps & Data;
 		content?: Omit<LightboxContentProps, 'children'> & Data;
 		close?: Omit<LightboxCloseProps, 'children'> & Data;
@@ -52,7 +52,7 @@
 
 <Lightbox.Root {...root}>
 	{#if showTrigger}
-		<Lightbox.Trigger index={0} data-testid="trigger" bind:ref={triggerRef} {...trigger}>
+		<Lightbox.Trigger itemId="0" data-testid="trigger" bind:ref={triggerRef} {...trigger}>
 			Open
 		</Lightbox.Trigger>
 	{/if}
@@ -62,7 +62,7 @@
 			<Lightbox.Close data-testid="close" {...close}>Close</Lightbox.Close>
 			<SlidesHost count={3}>
 				{#snippet children(i)}
-					<Lightbox.Item index={i} data-testid="item-{i}">
+					<Lightbox.Item index={i} itemId={String(i)} data-testid="item-{i}">
 						{#snippet children(state)}
 							{onItemState?.(state)}Item {i}
 						{/snippet}

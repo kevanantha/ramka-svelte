@@ -44,7 +44,7 @@
 		<Lightbox.Content data-testid={testid} aria-label={label}>
 			<SlidesHost count={slides}>
 				{#snippet children(i)}
-					<Lightbox.Item index={i}>
+					<Lightbox.Item index={i} itemId={String(i)}>
 						{#if i === 0}
 							<Lightbox.Zoom bind:this={zoomInstance} maxZoom={4} {onZoomChange}>
 								<ZoomRefCapture {zoomRef} instance={zoomInstance} />

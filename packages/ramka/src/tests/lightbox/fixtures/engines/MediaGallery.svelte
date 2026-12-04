@@ -45,7 +45,7 @@
 
 <Lightbox.Root {open}>
 	{#if trigger}
-		<Lightbox.Trigger index={0} data-testid="trigger">
+		<Lightbox.Trigger itemId="0" data-testid="trigger">
 			{#snippet children({ image })}
 				<img {@attach image} src="/thumb.jpg" alt="thumb" />
 			{/snippet}
@@ -55,7 +55,7 @@
 		<Lightbox.Content aria-label="viewer">
 			<SlidesHost>
 				{#snippet children()}
-					<Lightbox.Item index={0}>
+					<Lightbox.Item index={0} itemId="0">
 						{#if zoom}
 							<Lightbox.Zoom {...zoom}>
 								{@render mediaHost()}

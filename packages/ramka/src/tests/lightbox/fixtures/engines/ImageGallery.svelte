@@ -40,7 +40,7 @@
 
 <Lightbox.Root {viewTransition}>
 	{#each triggers as trigger (trigger.testid)}
-		<Lightbox.Trigger index={0} data-testid={trigger.testid}>
+		<Lightbox.Trigger itemId="0" data-testid={trigger.testid}>
 			{#snippet children({ image, morph })}
 				{#if trigger.kind === 'plain'}
 					<img src={trigger.src} alt={trigger.alt} />
@@ -63,7 +63,7 @@
 		<Lightbox.Content aria-label="viewer">
 			<SlidesHost>
 				{#snippet children()}
-					<Lightbox.Item index={0}>
+					<Lightbox.Item index={0} itemId="0">
 						{#snippet children({ image, morph })}
 							{#if item === 'morph'}
 								<div {@attach morph} data-testid="item-morph">

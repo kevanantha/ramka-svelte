@@ -7,7 +7,7 @@
 </script>
 
 <Lightbox.Root open>
-	<Lightbox.Trigger index={0}>Open</Lightbox.Trigger>
+	<Lightbox.Trigger itemId="0">Open</Lightbox.Trigger>
 	<Lightbox.Portal>
 		<Lightbox.Backdrop />
 		<Lightbox.Content aria-label="Gallery">
@@ -21,7 +21,7 @@
 				<Lightbox.ZoomOut aria-label="Zoom out" />
 				<Lightbox.Slides aria-label="Slides">
 					<Lightbox.Slide>
-						<Lightbox.Item index={0} caption="One">
+						<Lightbox.Item index={0} itemId="0" caption="One">
 							<Lightbox.Zoom>
 								<Lightbox.Media width={100} height={100}>
 									<img src="/a.jpg" alt="A" width={100} height={100} />

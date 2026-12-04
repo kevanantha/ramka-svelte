@@ -11,7 +11,7 @@
 </script>
 
 <Lightbox.CSPProvider {nonce}>
-	<Lightbox.Trigger {handle} index={0}>open</Lightbox.Trigger>
+	<Lightbox.Trigger {handle} itemId="0">open</Lightbox.Trigger>
 	{#if withRoot}
 		<Lightbox.Root {handle} open>
 			<Lightbox.Portal container={null}>

@@ -9,7 +9,7 @@
 		<Lightbox.Content data-testid="content" aria-label="Pull media hit-test">
 			<SlidesHost>
 				{#snippet children()}
-					<Lightbox.Item index={0} class="relative">
+					<Lightbox.Item index={0} itemId="0" class="relative">
 						<div data-testid="chrome" style="position: absolute; inset: 0;">chrome</div>
 						<button type="button" data-testid="control">Close</button>
 						<Lightbox.Media data-testid="media">

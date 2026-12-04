@@ -7,21 +7,21 @@
 	let {
 		handle,
 		triggerId,
-		triggerIndex,
+		triggerItemId,
 		triggerTestId,
 		triggerLabel,
 		itemCount = 1
 	}: {
 		handle: LightboxHandle;
 		triggerId: string;
-		triggerIndex: number;
+		triggerItemId: string;
 		triggerTestId: string;
 		triggerLabel: string;
 		itemCount?: number;
 	} = $props();
 </script>
 
-<Lightbox.Trigger {handle} id={triggerId} index={triggerIndex} data-testid={triggerTestId}>
+<Lightbox.Trigger {handle} id={triggerId} itemId={triggerItemId} data-testid={triggerTestId}>
 	{triggerLabel}
 </Lightbox.Trigger>
 <Lightbox.Root {handle}>
@@ -29,7 +29,9 @@
 		<Lightbox.Content data-testid="content" aria-label="Test">
 			<SlidesHost count={itemCount}>
 				{#snippet children(i)}
-					<Lightbox.Item index={i} data-testid="item-{i}">Item {i}</Lightbox.Item>
+					<Lightbox.Item index={i} itemId={String(i)} data-testid="item-{i}">
+						Item {i}
+					</Lightbox.Item>
 				{/snippet}
 			</SlidesHost>
 		</Lightbox.Content>

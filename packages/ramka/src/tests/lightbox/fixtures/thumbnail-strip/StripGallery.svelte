@@ -25,13 +25,13 @@
 </script>
 
 <Lightbox.Root open {dir}>
-	<Lightbox.Trigger index={0}>open</Lightbox.Trigger>
+	<Lightbox.Trigger itemId="0">open</Lightbox.Trigger>
 	<Lightbox.Portal>
 		<Lightbox.Content aria-label={label}>
 			<Lightbox.Slides data-testid="slides" aria-label="Slides">
 				{#each { length: count }, i (i)}
 					<Lightbox.Slide>
-						<Lightbox.Item index={i}>item {i}</Lightbox.Item>
+						<Lightbox.Item index={i} itemId={String(i)}>item {i}</Lightbox.Item>
 					</Lightbox.Slide>
 				{/each}
 			</Lightbox.Slides>

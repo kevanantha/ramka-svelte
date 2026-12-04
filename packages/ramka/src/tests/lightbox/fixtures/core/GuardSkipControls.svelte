@@ -6,7 +6,7 @@
 	import * as Lightbox from '../../../../lib/lightbox';
 </script>
 
-<Lightbox.Root open value={0}>
+<Lightbox.Root open value="0">
 	<Lightbox.Portal>
 		<Lightbox.Content data-testid="content" aria-label="Guard skip test">
 			<button type="button" tabindex={-1}>Roving tab</button>

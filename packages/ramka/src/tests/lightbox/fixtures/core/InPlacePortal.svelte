@@ -10,7 +10,7 @@
 			<Lightbox.Content data-testid="content" aria-label="In place">
 				<SlidesHost>
 					{#snippet children(i)}
-						<Lightbox.Item index={i}>Item 0</Lightbox.Item>
+						<Lightbox.Item index={i} itemId={String(i)}>Item 0</Lightbox.Item>
 					{/snippet}
 				</SlidesHost>
 			</Lightbox.Content>

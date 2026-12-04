@@ -24,19 +24,22 @@ describe('Lightbox', () => {
 			expect(renderToString(CaptionSsr, { props: {} })).not.toContain('Caption 1');
 		});
 
-		it('paints the `count` fallback on the server, where items cannot register', () => {
+		it('paints the `itemIds` fallback on the server, where items cannot register', () => {
 			// Item registration is an effect — it never runs during server
-			// rendering, so without the fallback an SSR-open page paints the
-			// counter as "6 / 0" and (loop off) boundary-disables Next until
-			// hydration. `count` is what makes that first paint correct.
-			const withCount = renderToString(CountSsr, { props: { count: 12 } });
-			expect(withCount).toContain('6 / 12');
-			expect(withCount).not.toContain('disabled');
+			// rendering, so without the fallback an SSR-open page can't place
+			// `defaultValue`: it paints the first item as "1 / 0" and (loop off)
+			// boundary-disables Next until hydration. `itemIds` is what makes that
+			// first paint correct.
+			const withItemIds = renderToString(CountSsr, {
+				props: { itemIds: Array.from({ length: 12 }, (_, i) => String(i)) }
+			});
+			expect(withItemIds).toContain('6 / 12');
+			expect(withItemIds).not.toContain('disabled');
 
-			// The pre-`count` baseline this guards against.
-			const withoutCount = renderToString(CountSsr, { props: {} });
-			expect(withoutCount).toContain('6 / 0');
-			expect(withoutCount).toContain('disabled');
+			// The baseline this guards against.
+			const withoutItemIds = renderToString(CountSsr, { props: {} });
+			expect(withoutItemIds).toContain('1 / 0');
+			expect(withoutItemIds).toContain('disabled');
 		});
 	});
 });

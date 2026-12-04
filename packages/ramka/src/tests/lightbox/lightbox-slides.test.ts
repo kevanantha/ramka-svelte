@@ -424,7 +424,10 @@ describe('Lightbox.Slides', () => {
 		swipeTo(viewport, 4);
 
 		expect(activeThumb()).toBe(4);
-		expect(onValueChange).toHaveBeenCalledWith(4, expect.objectContaining({ source: 'scroll' }));
+		expect(onValueChange).toHaveBeenCalledWith(
+			'4',
+			expect.objectContaining({ index: 4, source: 'scroll' })
+		);
 	});
 
 	it('rounds a partial swipe to the nearest slide', () => {

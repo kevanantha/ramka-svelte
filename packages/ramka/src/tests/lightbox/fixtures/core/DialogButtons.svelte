@@ -5,7 +5,7 @@
 	let { label, buttons }: { label: string; buttons: { testid: string; text: string }[] } = $props();
 </script>
 
-<Lightbox.Root open value={0}>
+<Lightbox.Root open value="0">
 	<Lightbox.Portal>
 		<Lightbox.Content data-testid="content" aria-label={label}>
 			{#each buttons as button (button.testid)}

@@ -51,7 +51,7 @@
 		 * - `combined`: one `<img>` with both `image` and `morph`
 		 */
 		trigger?: 'none' | 'text' | 'image' | 'plain-image' | 'morph-card' | 'combined';
-		triggerProps?: Omit<LightboxTriggerProps, 'index' | 'children'> & DataProps;
+		triggerProps?: Omit<LightboxTriggerProps, 'itemId' | 'children'> & DataProps;
 		triggerImageStyle?: string;
 		portalProps?: Omit<LightboxPortalProps, 'children'> & DataProps;
 		contentProps?: Omit<LightboxContentProps, 'children'> & DataProps;
@@ -68,7 +68,7 @@
 		 * - `zoom-media`: Zoom > Media > img
 		 */
 		item?: 'image' | 'plain-image' | 'text' | 'div' | 'media' | 'zoom-media';
-		itemProps?: Omit<LightboxItemProps, 'index' | 'children'> & DataProps;
+		itemProps?: Omit<LightboxItemProps, 'index' | 'itemId' | 'children'> & DataProps;
 		itemImageSrc?: string;
 		itemImageAlt?: string;
 		itemImageStyle?: string;
@@ -82,7 +82,7 @@
 {#snippet slides()}
 	<SlidesHost>
 		{#snippet children()}
-			<Lightbox.Item index={0} {...itemProps}>
+			<Lightbox.Item index={0} itemId="0" {...itemProps}>
 				{#snippet children({ image })}
 					{#if item === 'image'}
 						<img {@attach image} src={itemImageSrc} alt={itemImageAlt} style={itemImageStyle} />
@@ -112,7 +112,7 @@
 
 <Lightbox.Root {...root}>
 	{#if trigger !== 'none'}
-		<Lightbox.Trigger index={0} data-testid="trigger-0" {...triggerProps}>
+		<Lightbox.Trigger itemId="0" data-testid="trigger-0" {...triggerProps}>
 			{#snippet children({ image, morph })}
 				{#if trigger === 'text'}
 					Open

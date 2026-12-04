@@ -6,14 +6,14 @@
 	import * as Lightbox from '../../../../lib/lightbox';
 </script>
 
-<Lightbox.Root open value={1}>
-	<Lightbox.Trigger index={0}>open</Lightbox.Trigger>
+<Lightbox.Root open value="1" itemIds={['0', '1', '2']}>
+	<Lightbox.Trigger itemId="0">open</Lightbox.Trigger>
 	<Lightbox.Portal container={null}>
 		<Lightbox.Content aria-label="viewer">
 			<Lightbox.Slides aria-label="Slides">
 				{#each [0, 1, 2] as i (i)}
 					<Lightbox.Slide>
-						<Lightbox.Item index={i}>item {i}</Lightbox.Item>
+						<Lightbox.Item index={i} itemId={String(i)}>item {i}</Lightbox.Item>
 					</Lightbox.Slide>
 				{/each}
 			</Lightbox.Slides>

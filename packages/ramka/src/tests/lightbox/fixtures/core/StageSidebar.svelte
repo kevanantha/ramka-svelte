@@ -9,13 +9,15 @@
 	}: { itemCount?: number; onOpenChange?: (open: boolean) => void } = $props();
 </script>
 
-<Lightbox.Root open value={0} {onOpenChange}>
+<Lightbox.Root open value="0" {onOpenChange}>
 	<Lightbox.Portal>
 		<Lightbox.Content data-testid="content" aria-label="Stage test">
 			<Lightbox.Stage data-testid="stage">
 				<SlidesHost preload={1} count={itemCount}>
 					{#snippet children(i)}
-						<Lightbox.Item index={i} data-testid="item-{i}">Item {i}</Lightbox.Item>
+						<Lightbox.Item index={i} itemId={String(i)} data-testid="item-{i}">
+							Item {i}
+						</Lightbox.Item>
 					{/snippet}
 				</SlidesHost>
 			</Lightbox.Stage>

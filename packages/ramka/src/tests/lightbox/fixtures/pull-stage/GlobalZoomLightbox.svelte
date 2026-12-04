@@ -17,7 +17,7 @@
 		<Lightbox.Content data-testid="content" aria-label="Global zoom test">
 			<SlidesHost count={2}>
 				{#snippet children(i)}
-					<Lightbox.Item index={i} data-testid="item-{i}">
+					<Lightbox.Item index={i} itemId={String(i)} data-testid="item-{i}">
 						<Lightbox.Zoom {maxZoom}>
 							<ZoomCapture zoomRef={refs?.[i]} />
 							<img src={images[i].src} alt={images[i].alt} />

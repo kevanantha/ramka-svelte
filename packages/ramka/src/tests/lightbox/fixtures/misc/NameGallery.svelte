@@ -10,7 +10,7 @@
 	import type { LightboxItemProps } from '../../../../lib/lightbox';
 	import SlidesHost from '../SlidesHost.svelte';
 
-	type ItemEntry = Omit<LightboxItemProps, 'index' | 'children'> &
+	type ItemEntry = Omit<LightboxItemProps, 'index' | 'itemId' | 'children'> &
 		Record<`data-${string}`, unknown> & { text?: string };
 
 	let { items, thumbs = 0 }: { items: ItemEntry[]; thumbs?: number } = $props();
@@ -28,9 +28,9 @@
 					{#if i < items.length}
 						{@const { text, ...itemProps } = items[i]}
 						{#if text !== undefined}
-							<Lightbox.Item index={i} {...itemProps}>{text}</Lightbox.Item>
+							<Lightbox.Item index={i} itemId={String(i)} {...itemProps}>{text}</Lightbox.Item>
 						{:else}
-							<Lightbox.Item index={i} {...itemProps} />
+							<Lightbox.Item index={i} itemId={String(i)} {...itemProps} />
 						{/if}
 					{:else}
 						<Lightbox.ThumbnailGroup aria-label="miniatury">

@@ -10,7 +10,7 @@
 
 	let {
 		nonce,
-		value = 0,
+		value = '0',
 		items = 1,
 		mediaHeight = 600,
 		inPlace = false,
@@ -19,7 +19,7 @@
 	}: {
 		/** Wrap in `Lightbox.CSPProvider nonce={nonce}`; omitted: no provider. */
 		nonce?: string;
-		value?: number;
+		value?: string;
 		items?: number;
 		mediaHeight?: number;
 		/** `Portal container={null}` (render in place, as SSR-open pages do). */
@@ -31,13 +31,13 @@
 
 {#snippet gallery()}
 	<Lightbox.Root open {value}>
-		<Lightbox.Trigger index={0}>open</Lightbox.Trigger>
+		<Lightbox.Trigger itemId="0">open</Lightbox.Trigger>
 		<Lightbox.Portal container={inPlace ? null : undefined}>
 			<Lightbox.Content aria-label="viewer">
 				<Lightbox.Slides aria-label="Slides" {ssrSlideShift}>
 					{#each { length: items }, i (i)}
 						<Lightbox.Slide>
-							<Lightbox.Item index={i} aria-label="{i + 1} of {items}">
+							<Lightbox.Item index={i} itemId={String(i)} aria-label="{i + 1} of {items}">
 								<Lightbox.Media width={800} height={mediaHeight}>
 									<img src={src(i)} alt="" width={800} height={mediaHeight} />
 								</Lightbox.Media>

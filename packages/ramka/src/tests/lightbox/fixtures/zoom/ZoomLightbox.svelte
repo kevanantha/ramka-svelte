@@ -12,7 +12,7 @@
 		<Lightbox.Content data-testid="content" aria-label="Zoom test">
 			<SlidesHost count={2}>
 				{#snippet children(i)}
-					<Lightbox.Item index={i} data-testid="item-{i}">
+					<Lightbox.Item index={i} itemId={String(i)} data-testid="item-{i}">
 						{#if i === 0}
 							<Lightbox.Zoom {maxZoom} {onZoomChange}>
 								<img src="test.jpg" alt="test" data-testid="zoom-img" />

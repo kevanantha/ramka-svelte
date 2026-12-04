@@ -17,7 +17,13 @@ function renderOpenGallery(options: {
 }): string {
 	const { ssrSlideShift, dir, activeIndex = 2 } = options;
 	const { head, body } = render(SsrShiftGallery, {
-		props: { ssrSlideShift, dir, activeIndex, container: null }
+		props: {
+			ssrSlideShift,
+			dir,
+			activeIndex,
+			itemIds: ['0', '1', '2', '3'],
+			container: null
+		}
 	});
 	// Svelte: `<svelte:head>` output comes back separately; join it with the
 	// body so the string carries everything React's renderToString emits.

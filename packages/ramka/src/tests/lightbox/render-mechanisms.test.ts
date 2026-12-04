@@ -41,14 +41,14 @@ const attach = (fn: (node: Element) => void | (() => void)) => ({ [createAttachm
 // Item, Content and Backdrop; its two behaviour cases map onto those parts.
 describe('inertWhen', () => {
 	it('spreads nothing when the condition is false', () => {
-		render(Parts, { root: { open: true, value: 0 } });
+		render(Parts, { root: { open: true, value: '0' } });
 		expect(screen.getByTestId('item-0')).not.toHaveAttribute('inert');
 		expect(screen.getByTestId('content')).not.toHaveAttribute('inert');
 		expect(screen.getByTestId('backdrop')).not.toHaveAttribute('inert');
 	});
 
 	it('renders an inert attribute on both React majors when true', () => {
-		render(Parts, { root: { open: true, value: 0 } });
+		render(Parts, { root: { open: true, value: '0' } });
 		expect(screen.getByTestId('item-1')).toHaveAttribute('inert');
 	});
 });
@@ -161,7 +161,7 @@ describe('mergeProps', () => {
 		const onValueChange = vi.fn();
 		const onOpenChange = vi.fn();
 		render(Parts, {
-			root: { open: false, value: 1, onValueChange, onOpenChange },
+			root: { open: false, value: '1', onValueChange, onOpenChange },
 			trigger: prevent,
 			next: prevent,
 			previous: prevent,
@@ -171,13 +171,13 @@ describe('mergeProps', () => {
 		});
 		fireEvent.click(screen.getByTestId('trigger'));
 		expect(onOpenChange).toHaveBeenLastCalledWith(true);
-		// The trigger opened at its own index, 0.
+		// The trigger opened at its own item, "0".
 		fireEvent.click(screen.getByTestId('next'));
-		expect(onValueChange).toHaveBeenLastCalledWith(1, { source: 'button' });
+		expect(onValueChange).toHaveBeenLastCalledWith('1', { index: 1, source: 'button' });
 		fireEvent.click(screen.getByTestId('prev'));
-		expect(onValueChange).toHaveBeenLastCalledWith(0, { source: 'button' });
+		expect(onValueChange).toHaveBeenLastCalledWith('0', { index: 0, source: 'button' });
 		fireEvent.click(screen.getByTestId('thumb-2'));
-		expect(onValueChange).toHaveBeenLastCalledWith(2, { source: 'thumbnail' });
+		expect(onValueChange).toHaveBeenLastCalledWith('2', { index: 2, source: 'thumbnail' });
 		fireEvent.click(screen.getByTestId('close'));
 		expect(onOpenChange).toHaveBeenLastCalledWith(false);
 		await flushMicrotasks();
@@ -228,14 +228,14 @@ describe('default element', () => {
 
 describe('state as data attributes', () => {
 	it('renders true as an empty attribute and other values stringified', () => {
-		render(Parts, { root: { open: true, value: 2 } });
+		render(Parts, { root: { open: true, value: '2' } });
 		const thumb = screen.getByTestId('thumb-2');
 		expect(thumb).toHaveAttribute('data-active', '');
 		expect(thumb).toHaveAttribute('data-index', '2');
 	});
 
 	it('omits falsy state so a presence selector means what it says', () => {
-		render(Parts, { root: { open: true, value: 1 } });
+		render(Parts, { root: { open: true, value: '1' } });
 		expect(screen.getByTestId('thumb-0')).not.toHaveAttribute('data-active');
 		expect(screen.getByTestId('prev')).not.toHaveAttribute('data-disabled');
 		expect(screen.getByTestId('next')).not.toHaveAttribute('data-disabled');
@@ -243,7 +243,7 @@ describe('state as data attributes', () => {
 
 	it('lets props win over a state attribute of the same name', () => {
 		render(Parts, {
-			root: { open: true, value: 0 },
+			root: { open: true, value: '0' },
 			thumbnail: { 'data-active': 'overridden' },
 			previous: { 'data-disabled': 'overridden' }
 		});
@@ -255,7 +255,7 @@ describe('state as data attributes', () => {
 	// own props under the consumer's, so a consumer's `disabled` wins.
 	it("honours a consumer's disabled on Next", () => {
 		const onValueChange = vi.fn();
-		render(Parts, { root: { open: true, value: 0, onValueChange }, next: { disabled: true } });
+		render(Parts, { root: { open: true, value: '0', onValueChange }, next: { disabled: true } });
 		const next = screen.getByTestId('next');
 		expect(next).toBeDisabled();
 		fireEvent.click(next);
@@ -267,7 +267,7 @@ describe('render prop as a function', () => {
 	it('hands the function the merged props and the state', () => {
 		const states: Array<{ index: number; active: boolean; visible: boolean }> = [];
 		render(Parts, {
-			root: { open: true, value: 1 },
+			root: { open: true, value: '1' },
 			onItemState: (s) => states.push({ index: s.index, active: s.active, visible: s.visible })
 		});
 		const byIndex = new Map(states.map((s) => [s.index, s]));

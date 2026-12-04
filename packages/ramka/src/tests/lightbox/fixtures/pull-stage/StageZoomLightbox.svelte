@@ -13,7 +13,7 @@
 {#snippet slides()}
 	<SlidesHost>
 		{#snippet children()}
-			<Lightbox.Item index={0}>
+			<Lightbox.Item index={0} itemId="0">
 				<Lightbox.Zoom maxZoom={4}>
 					<ZoomCapture {zoomRef} />
 					<img src="test.jpg" alt="test" data-testid="zoom-img" />

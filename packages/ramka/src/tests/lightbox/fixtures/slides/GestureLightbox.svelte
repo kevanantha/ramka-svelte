@@ -47,10 +47,10 @@
 			if (!refuseClose) open = next;
 		}
 	}
-	value={0}
+	value="0"
 >
 	{#each { length: itemCount }, i (i)}
-		<Lightbox.Trigger index={i}>Trigger {i}</Lightbox.Trigger>
+		<Lightbox.Trigger itemId={String(i)}>Trigger {i}</Lightbox.Trigger>
 	{/each}
 	<Lightbox.Portal>
 		<Lightbox.Content data-testid="content" aria-label="Gesture lightbox">
@@ -60,7 +60,7 @@
 			<Lightbox.Slides data-testid="slides" preload={itemCount}>
 				{#each { length: itemCount }, i (i)}
 					<Lightbox.Slide data-testid="slide-{i}">
-						<Lightbox.Item index={i} data-testid="item-{i}">
+						<Lightbox.Item index={i} itemId={String(i)} data-testid="item-{i}">
 							{#if withZoom}
 								<Lightbox.Zoom maxZoom={4}>
 									{#snippet children(state)}

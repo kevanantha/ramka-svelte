@@ -14,7 +14,7 @@
 
 <Lightbox.Root {...root}>
 	{#each { length: triggers }, i (i)}
-		<Lightbox.Trigger index={i} data-testid="trigger-{i}">T{i}</Lightbox.Trigger>
+		<Lightbox.Trigger itemId={String(i)} data-testid="trigger-{i}">T{i}</Lightbox.Trigger>
 	{/each}
 	<Lightbox.Portal container={null}>
 		<Lightbox.Content aria-label="viewer">viewer</Lightbox.Content>

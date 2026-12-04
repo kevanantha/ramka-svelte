@@ -29,13 +29,13 @@
 
 <Lightbox.Root {scrollTriggerIntoView} {morphTo} {viewTransition}>
 	{#each { length: triggers }, i (i)}
-		<Lightbox.Trigger index={i} data-testid="trigger-{i}">T{i}</Lightbox.Trigger>
+		<Lightbox.Trigger itemId={String(i)} data-testid="trigger-{i}">T{i}</Lightbox.Trigger>
 	{/each}
 	<Lightbox.Portal>
 		<Lightbox.Content data-testid="content" aria-label={label}>
 			<SlidesHost preload={1} count={items}>
 				{#snippet children(i)}
-					<Lightbox.Item index={i}>Item {i}</Lightbox.Item>
+					<Lightbox.Item index={i} itemId={String(i)}>Item {i}</Lightbox.Item>
 				{/snippet}
 			</SlidesHost>
 			{#if next}

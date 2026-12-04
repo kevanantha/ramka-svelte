@@ -4,18 +4,18 @@
 	import SlidesHost from '../SlidesHost.svelte';
 
 	let {
-		value = 0,
-		count,
+		value = '0',
+		itemIds,
 		custom = false
-	}: { value?: number; count?: number; custom?: boolean } = $props();
+	}: { value?: string; itemIds?: readonly string[]; custom?: boolean } = $props();
 </script>
 
-<Lightbox.Root open {value} {count}>
+<Lightbox.Root open {value} {itemIds}>
 	<Lightbox.Portal>
 		<Lightbox.Content aria-label="Test">
 			<SlidesHost count={4}>
 				{#snippet children(i)}
-					<Lightbox.Item index={i}>Item {i}</Lightbox.Item>
+					<Lightbox.Item index={i} itemId={String(i)}>Item {i}</Lightbox.Item>
 				{/snippet}
 			</SlidesHost>
 			{#if custom}
