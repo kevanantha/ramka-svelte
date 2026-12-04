@@ -39,6 +39,10 @@ const VELOCITY_SAMPLES = 5;
 // Trackpad: a two-finger swipe is a stream of pixel-mode wheel events with no
 // end event, so the gesture ends after this idle gap.
 const WHEEL_IDLE_END = 90;
+// Wheel silence that ends a stream: in-gesture and momentum events arrive a
+// frame apart (~8–33ms, 30Hz included); fingers lifting and landing again
+// take longer.
+const WHEEL_STREAM_GAP = 50;
 // A single mouse-wheel notch can exceed the dismiss distance; trackpads emit
 // many small events per swipe.
 const MIN_WHEEL_EVENTS = 3;
@@ -145,10 +149,15 @@ export function pullToDismiss(host: PullToDismissHost): Attachment<HTMLElement> 
 		// A committed wheel dismiss ignores its momentum tail, so the tail can't
 		// restart a pull and reset the item mid-close.
 		let wheelDismissed = false;
-		// Same latch after a snap-back, released by its own idle timer.
+		// Same latch after a snap-back: the gesture's stream, still flowing when
+		// the pull resolved (momentum, a sideways flick's tail), can't restart a
+		// pull mid-snap-back. Cleared once that stream stops.
 		let wheelTail = false;
-		// This wheel sequence was claimed by a Slides scroll.
+		// This wheel sequence was claimed by a Slides scroll. Outlives
+		// `scrollend` until the stream itself stops.
 		let wheelLockedByScroll = false;
+		// Time of the previous wheel event; a gap marks a new trackpad gesture.
+		let lastWheelTime = 0;
 		// The Slides scroller a trackpad pull locked, with the inline `overflow-x`
 		// to restore. Restored verbatim: Svelte won't re-apply its own value.
 		let slidesLock: { viewport: HTMLElement; overflowX: string } | null = null;
@@ -443,7 +452,12 @@ export function pullToDismiss(host: PullToDismissHost): Attachment<HTMLElement> 
 			wheelIdle = setTimeout(() => finishWheel(false), WHEEL_IDLE_END);
 		}
 
-		/** Swallow a resolved pull's momentum tail until a real idle gap. */
+		/**
+		 * Swallow a resolved pull's momentum tail. Released as soon as the stream
+		 * stops, before fingers can land again: the browser picks a gesture's
+		 * scroller at its start, and a still-locked Slides would lose the next
+		 * swipe to Content.
+		 */
 		function armWheelTail() {
 			wheelTail = true;
 			clearWheelIdle();
@@ -451,7 +465,7 @@ export function pullToDismiss(host: PullToDismissHost): Attachment<HTMLElement> 
 				wheelTail = false;
 				wheelIdle = null;
 				unlockSlidesScroll();
-			}, WHEEL_IDLE_END);
+			}, WHEEL_STREAM_GAP);
 		}
 
 		/**
@@ -488,6 +502,8 @@ export function pullToDismiss(host: PullToDismissHost): Attachment<HTMLElement> 
 		}
 
 		function handleWheel(event: WheelEvent) {
+			const wheelGap = event.timeStamp - lastWheelTime;
+			lastWheelTime = event.timeStamp;
 			if (wheelDismissed) {
 				scheduleSlidesUnlock();
 				return;
@@ -514,7 +530,14 @@ export function pullToDismiss(host: PullToDismissHost): Attachment<HTMLElement> 
 				scheduleWheelIdle();
 				return;
 			}
+			// `scrollend` has fired, but the gallery's stream may not have: snap
+			// settles while momentum still flows, and a vertical event in it would
+			// pull with no fingers down. Only a new gesture is free to pull.
 			if (wheelLockedByScroll) {
+				if (wheelGap < WHEEL_STREAM_GAP) {
+					scheduleWheelIdle();
+					return;
+				}
 				wheelLockedByScroll = false;
 				wheelDir = 'none';
 			}
