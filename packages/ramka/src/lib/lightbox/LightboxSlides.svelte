@@ -60,6 +60,7 @@
 		measureSlidesGeometry,
 		slideIndexFromInlinePosition,
 		slideInlinePositionForIndex,
+		slidesGeometryEqual,
 		SLIDE_SELECTOR
 	} from './lightbox-slides-geometry';
 	import { readInlineScroll, writeInlineScroll } from './lightbox-direction';
@@ -89,6 +90,13 @@
 	let jumpGen = 0;
 	let snapSuppressDepth = 0;
 	let resizing = false;
+	/**
+	 * Viewport client size when `lightbox.slidesGeometry` was last measured. A
+	 * size that no longer matches means the geometry may describe a layout that
+	 * is gone — see `refitIfResized`. A matching size proves nothing:
+	 * content-sized slides can change width while the viewport keeps its size.
+	 */
+	let measuredSize = { width: 0, height: 0 };
 	let resizeGen = 0;
 	let repaintTimer = 0;
 	let idleTimer = 0;
@@ -211,47 +219,74 @@
 		});
 	}
 
-	// Measure geometry, and re-measure + re-park on resize (rotation, URL bar).
+	function measure(viewport: HTMLElement) {
+		measuredSize = { width: viewport.clientWidth, height: viewport.clientHeight };
+		lightbox.slidesGeometry = measureSlidesGeometry(viewport, lightbox.dir);
+	}
+
+	/**
+	 * Re-measure after a viewport resize (rotation, URL bar, window) and, when
+	 * the slides moved, re-park the active index so it stays centered. Runs
+	 * from the ResizeObserver, and from the scroll handlers through
+	 * `refitIfResized` when they see the resize first. Unchanged geometry (the
+	 * observer's initial callback, a height-only resize) is a no-op.
+	 */
+	function refit() {
+		const viewport = ref;
+		if (!viewport) return;
+		const prev = lightbox.slidesGeometry;
+		measure(viewport);
+		if (slidesGeometryEqual(prev, lightbox.slidesGeometry)) return;
+
+		// A resize cancels any in-flight swipe and re-parks the index.
+		const gen = (resizeGen += 1);
+		resizing = true;
+		pinchInterrupted = false;
+		touchLiftedWhileLocked = false;
+		lightbox.navigationLocked = false;
+		window.clearTimeout(idleTimer);
+		idleTimer = 0;
+		lightbox.notifySlidesViewport();
+		scrollToIndex(lightbox.activeIndex);
+		requestAnimationFrame(() => {
+			requestAnimationFrame(() => {
+				if (gen !== resizeGen) return;
+				scrollToIndex(lightbox.activeIndex);
+				resizing = false;
+			});
+		});
+	}
+
+	/**
+	 * A window resize lays the slides out again, and the browser scrolls to
+	 * keep the snapped slide in place. That scroll and its `scrollend` can
+	 * reach the scroll handlers before the ResizeObserver callback, while the
+	 * geometry still describes the old layout and the new position reads as
+	 * another slide. Each scroll entry point calls this first: when the
+	 * viewport size no longer matches the last measurement it runs `refit`
+	 * early, and the observer's later pass finds nothing changed.
+	 */
+	function refitIfResized() {
+		const viewport = ref;
+		if (!viewport) return;
+		if (
+			viewport.clientWidth !== measuredSize.width ||
+			viewport.clientHeight !== measuredSize.height
+		) {
+			refit();
+		}
+	}
+
+	// Measure on mount / item-count / direction change, and refit on resize.
 	$effect(() => {
 		const viewport = ref;
 		void lightbox.itemCount;
 		void lightbox.dir;
 		if (!viewport) return;
 		return untrack(() => {
-			const dir = lightbox.dir;
-			lightbox.slidesGeometry = measureSlidesGeometry(viewport, dir);
+			measure(viewport);
 			lightbox.notifySlidesViewport();
-			const observer = new ResizeObserver(() => {
-				const prev = lightbox.slidesGeometry;
-				const next = measureSlidesGeometry(viewport, dir);
-				lightbox.slidesGeometry = next;
-				if (
-					next.base === prev.base &&
-					next.step === prev.step &&
-					next.count === prev.count &&
-					next.offsets.length === prev.offsets.length &&
-					next.offsets.every((offset, i) => offset === prev.offsets[i])
-				) {
-					return;
-				}
-				// A resize cancels any in-flight swipe and re-parks the index.
-				const gen = (resizeGen += 1);
-				resizing = true;
-				pinchInterrupted = false;
-				touchLiftedWhileLocked = false;
-				lightbox.navigationLocked = false;
-				window.clearTimeout(idleTimer);
-				idleTimer = 0;
-				lightbox.notifySlidesViewport();
-				scrollToIndex(lightbox.activeIndex);
-				requestAnimationFrame(() => {
-					requestAnimationFrame(() => {
-						if (gen !== resizeGen) return;
-						scrollToIndex(lightbox.activeIndex);
-						resizing = false;
-					});
-				});
-			});
+			const observer = new ResizeObserver(refit);
 			observer.observe(viewport);
 			return () => observer.disconnect();
 		});
@@ -290,6 +325,7 @@
 			touchLiftedWhileLocked = false;
 			lightbox.navigationLocked = false;
 			programmatic = false;
+			refitIfResized();
 			if (resizing) return;
 			const derived = indexFromScroll(viewport);
 			if (derived !== lightbox.activeIndex) lightbox.setActiveIndex(derived, 'scroll');
@@ -319,6 +355,7 @@
 
 		const process = () => {
 			frame = 0;
+			refitIfResized();
 			if (programmatic || resizing || isParkedOnJumpTarget()) {
 				clearLock();
 				return;
@@ -328,6 +365,7 @@
 			if (derived !== lightbox.activeIndex) lightbox.setActiveIndex(derived, 'scroll');
 		};
 		const onScroll = () => {
+			refitIfResized();
 			if (!programmatic && !resizing && !isParkedOnJumpTarget()) {
 				lockUserScroll();
 				sawScrollSinceLock = true;
