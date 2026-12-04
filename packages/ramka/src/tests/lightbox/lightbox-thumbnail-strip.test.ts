@@ -493,15 +493,6 @@ describe('Lightbox.ThumbnailStrip', () => {
 
 		render(StripGallery, { count: 5 });
 		const slides = screen.getByTestId('slides');
-		// Stage VT stays pointer-only: keyboard nav must not start it.
-		const startViewTransition = vi.fn((cb: () => void) => {
-			cb();
-			return { finished: Promise.resolve() };
-		});
-		Object.defineProperty(slides, 'startViewTransition', {
-			configurable: true,
-			value: startViewTransition
-		});
 		setupSlidesGeometry(slides, 5);
 		const root = screen.getByTestId('thumbnail-strip');
 		const track = screen.getByTestId('thumbnail-strip-track');
@@ -528,10 +519,9 @@ describe('Lightbox.ThumbnailStrip', () => {
 		expect(link!.anim.cancel).toHaveBeenCalled();
 		expect(elementAnimate).toHaveBeenCalled();
 		expect(scrubPlay).toHaveBeenCalled();
-		expect(startViewTransition).not.toHaveBeenCalled();
 	});
 
-	it('tablist arrow keys scrub the strip without the Slides view transition', async () => {
+	it('tablist arrow keys scrub the strip', async () => {
 		enableScrollTimeline();
 
 		const scrubPlay = vi.fn();
@@ -554,14 +544,6 @@ describe('Lightbox.ThumbnailStrip', () => {
 
 		render(StripGallery, { count: 5 });
 		const slides = screen.getByTestId('slides');
-		const startViewTransition = vi.fn((cb: () => void) => {
-			cb();
-			return { finished: Promise.resolve() };
-		});
-		Object.defineProperty(slides, 'startViewTransition', {
-			configurable: true,
-			value: startViewTransition
-		});
 		setupSlidesGeometry(slides, 5);
 		const root = screen.getByTestId('thumbnail-strip');
 		const track = screen.getByTestId('thumbnail-strip-track');
@@ -584,7 +566,18 @@ describe('Lightbox.ThumbnailStrip', () => {
 		expect(screen.getByTestId('thumb-1')).toHaveAttribute('data-active');
 		expect(elementAnimate).toHaveBeenCalled();
 		expect(scrubPlay).toHaveBeenCalled();
-		expect(startViewTransition).not.toHaveBeenCalled();
+	});
+
+	it('arrow keys focus the next thumb without a focus scroll', () => {
+		render(StripGallery, { count: 5 });
+		setupSlidesGeometry(screen.getByTestId('slides'), 5);
+		const track = screen.getByTestId('thumbnail-strip-track');
+		setupThumbnailStripRoot(screen.getByTestId('thumbnail-strip'));
+		setupThumbGeometry(track, 5);
+
+		const focus = vi.spyOn(screen.getByTestId('thumb-1'), 'focus');
+		fireEvent.keyDown(track, { key: 'ArrowRight' });
+		expect(focus).toHaveBeenCalledWith({ preventScroll: true });
 	});
 
 	it('Next button scrubs the thumbnail strip', async () => {
@@ -643,7 +636,6 @@ describe('Lightbox.ThumbnailStrip', () => {
 		render(StripGallery, {
 			count: 3,
 			label: 'wrap test',
-			selectViewTransition: false,
 			wrapSelectCommit
 		});
 
@@ -658,36 +650,13 @@ describe('Lightbox.ThumbnailStrip', () => {
 		expect(screen.getByTestId('thumb-2')).toHaveAttribute('data-active');
 	});
 
-	it('selectViewTransition starts an element-scoped transition on Slides', async () => {
+	it('thumbnail click commits without a Slides view transition', async () => {
 		const startViewTransition = vi.fn((cb: () => void) => {
 			cb();
 			return { finished: Promise.resolve() };
 		});
 
-		render(StripGallery, { count: 3, label: 'vt select test' });
-
-		const slides = screen.getByTestId('slides');
-		Object.defineProperty(slides, 'startViewTransition', {
-			configurable: true,
-			value: startViewTransition
-		});
-		setupSlidesGeometry(slides, 3);
-		const track = screen.getByTestId('thumbnail-strip-track');
-		setupThumbGeometry(track, 3);
-		endScroll(slides);
-
-		fireEvent.click(screen.getByTestId('thumb-2'));
-		expect(startViewTransition).toHaveBeenCalledOnce();
-		expect(screen.getByTestId('thumb-2')).toHaveAttribute('data-active');
-	});
-
-	it('selectViewTransition={false} skips the Slides view transition', async () => {
-		const startViewTransition = vi.fn((cb: () => void) => {
-			cb();
-			return { finished: Promise.resolve() };
-		});
-
-		render(StripGallery, { count: 3, label: 'no vt select test', selectViewTransition: false });
+		render(StripGallery, { count: 3, label: 'no vt select test' });
 
 		const slides = screen.getByTestId('slides');
 		Object.defineProperty(slides, 'startViewTransition', {

@@ -14,7 +14,6 @@
 		label = 'ThumbnailStrip test',
 		withNav = false,
 		scrubOnSelect,
-		selectViewTransition,
 		wrapSelectCommit
 	}: {
 		count?: number;
@@ -22,10 +21,7 @@
 		label?: string;
 		/** Render Previous / Next (`data-testid="prev"` / `"next"`). */
 		withNav?: boolean;
-	} & Pick<
-		LightboxThumbnailStripProps,
-		'scrubOnSelect' | 'selectViewTransition' | 'wrapSelectCommit'
-	> = $props();
+	} & Pick<LightboxThumbnailStripProps, 'scrubOnSelect' | 'wrapSelectCommit'> = $props();
 </script>
 
 <Lightbox.Root open {dir}>
@@ -43,12 +39,7 @@
 				<Lightbox.Previous data-testid="prev" aria-label="Previous" />
 				<Lightbox.Next data-testid="next" aria-label="Next" />
 			{/if}
-			<Lightbox.ThumbnailStrip
-				data-testid="thumbnail-strip"
-				{scrubOnSelect}
-				{selectViewTransition}
-				{wrapSelectCommit}
-			>
+			<Lightbox.ThumbnailStrip data-testid="thumbnail-strip" {scrubOnSelect} {wrapSelectCommit}>
 				<Lightbox.ThumbnailStripTrack data-testid="thumbnail-strip-track" aria-label="Thumbs">
 					{#each { length: count }, i (i)}
 						<Lightbox.Thumbnail index={i} data-testid="thumb-{i}">t{i}</Lightbox.Thumbnail>

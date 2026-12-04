@@ -25,21 +25,10 @@
 		 */
 		scrubOnSelect?: boolean;
 		/**
-		 * When true (default), pointer thumbnail selection runs an element-scoped
-		 * View Transition on Slides around the active-index commit (stage crossfade).
-		 * Falls back to a plain commit when unsupported or
-		 * `prefers-reduced-motion`. Tune with `--lightbox-select-vt-duration` /
-		 * `--lightbox-select-vt-easing` on Slides. Keyboard and Previous / Next
-		 * navigation always keep an instant stage commit (the strip still scrubs
-		 * when `scrubOnSelect` is on).
-		 */
-		selectViewTransition?: boolean;
-		/**
 		 * Optional wrapper around the active-index commit so consumers can arm
 		 * custom WAAPI (e.g. an indicator scrub) *before* `commit` jumps Slides.
-		 * `commit` already includes the baked Slides view transition when
-		 * `selectViewTransition` is on. Track scrub still runs outside this
-		 * callback. Defaults to invoking `commit` immediately.
+		 * Track scrub still runs outside this callback. Defaults to invoking
+		 * `commit` immediately.
 		 */
 		wrapSelectCommit?: (commit: () => void, slides: HTMLElement | null, index: number) => void;
 		/** Content; the snippet receives `scrubbing` / `positioned`. */
@@ -51,10 +40,6 @@
 	/** Baked discrete-nav scrub timing (not a public prop — keep the API lean). */
 	const SCRUB_DURATION_MS = 450;
 	const SCRUB_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
-
-	type SlidesVtHost = HTMLElement & {
-		startViewTransition?: (cb: () => void) => unknown;
-	};
 </script>
 
 <script lang="ts">
@@ -63,11 +48,9 @@
 	 *
 	 * Always centers the active thumbnail under the strip midline (Photos-style).
 	 * Owns midline padding, overflow clip, Slides→track sync via native
-	 * `ScrollTimeline` + WAAPI (JS scroll→transform fallback when unavailable),
-	 * and (by default) an element-scoped Slides view transition on pointer select.
+	 * `ScrollTimeline` + WAAPI (JS scroll→transform fallback when unavailable).
 	 * Keyboard / Previous / Next reuse the track scrub when mounted. Consumers style
-	 * flex/gap, thumb size, optional midline chrome, and VT look via
-	 * `--lightbox-select-vt-*` on Slides.
+	 * flex/gap, thumb size, and optional midline chrome.
 	 */
 	import { flushSync, untrack } from 'svelte';
 	import { getLightboxContext, type NavigationSource } from './lightbox-state.svelte';
@@ -95,7 +78,6 @@
 
 	let {
 		scrubOnSelect = true,
-		selectViewTransition = true,
 		wrapSelectCommit,
 		style,
 		children,
@@ -427,7 +409,7 @@
 	});
 
 	function selectIndex(index: number, options?: LightboxThumbnailStripSelectOptions) {
-		const { source = 'thumbnail', stageViewTransition = true } = options ?? {};
+		const { source = 'thumbnail' } = options ?? {};
 		if (index === lightbox.activeIndex || lightbox.navigationLocked) return;
 
 		const trackEl = track;
@@ -469,8 +451,7 @@
 				],
 				{ duration: SCRUB_DURATION_MS, easing: SCRUB_EASING, fill: 'forwards' }
 			);
-			// Hold on the first frame until the index commit starts (so a select
-			// view transition can capture a stable "old" slide).
+			// Hold on the first frame until the index commit starts.
 			anim.pause();
 			anim.currentTime = 0;
 			scrubAnim = anim;
@@ -542,21 +523,7 @@
 			);
 		}
 
-		const applyIndex = () => lightbox.setActiveIndex(index, source);
-
-		// Stage VT is pointer-select only — keyboard / buttons pass
-		// `stageViewTransition: false` (instant Slides jump, strip still scrubs).
-		const useSelectVt = selectViewTransition && stageViewTransition;
-
-		const commit = () => {
-			const host = slides as SlidesVtHost | null;
-			const startVt = host?.startViewTransition;
-			if (useSelectVt && !reduceMotion && typeof startVt === 'function') {
-				startVt.call(host, () => flushSync(applyIndex));
-			} else {
-				flushSync(applyIndex);
-			}
-		};
+		const commit = () => flushSync(() => lightbox.setActiveIndex(index, source));
 
 		if (wrapSelectCommit) wrapSelectCommit(commit, slides, index);
 		else commit();
@@ -568,10 +535,9 @@
 	}
 
 	// Publish so `navigate` (Content keyboard / Previous / Next) reuses the
-	// scrub path. Those sources never run the stage view transition.
+	// scrub path.
 	$effect(() => {
-		const stripSelect = (index: number, source: NavigationSource) =>
-			selectIndex(index, { source, stageViewTransition: false });
+		const stripSelect = (index: number, source: NavigationSource) => selectIndex(index, { source });
 		lightbox.thumbnailStripSelect = stripSelect;
 		return () => {
 			if (lightbox.thumbnailStripSelect === stripSelect) lightbox.thumbnailStripSelect = null;

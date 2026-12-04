@@ -23,6 +23,7 @@ import ZoomSlide from './fixtures/core/ZoomSlide.svelte';
 import InertSlides from './fixtures/core/InertSlides.svelte';
 import FocusableSlides from './fixtures/core/FocusableSlides.svelte';
 import DialogButtons from './fixtures/core/DialogButtons.svelte';
+import GuardSkipControls from './fixtures/core/GuardSkipControls.svelte';
 import DynamicLightbox from './fixtures/core/DynamicLightbox.svelte';
 import CaptionYield from './fixtures/core/CaptionYield.svelte';
 import CaptionWrapper from './fixtures/core/CaptionWrapper.svelte';
@@ -745,6 +746,18 @@ describe('Lightbox', () => {
 			expect(document.activeElement).toBe(screen.getByTestId('last'));
 		});
 
+		it('focus guards skip tabindex="-1", disabled, hidden, and inert controls', () => {
+			render(GuardSkipControls);
+
+			const [before, after] = Array.from(
+				document.querySelectorAll<HTMLElement>('[data-focus-guard]')
+			) as [HTMLElement, HTMLElement];
+			fireEvent.focus(after);
+			expect(document.activeElement).toBe(screen.getByTestId('first'));
+			fireEvent.focus(before);
+			expect(document.activeElement).toBe(screen.getByTestId('last'));
+		});
+
 		it('allows focus to stay in a portaled overlay outside the dialog subtree', async () => {
 			render(DialogButtons, {
 				label: 'Portaled overlay test',
@@ -1028,6 +1041,14 @@ describe('Lightbox', () => {
 			screen.getByTestId('thumb-0').focus();
 			fireEvent.keyDown(screen.getByTestId('thumb-group'), { key: 'ArrowRight' });
 			expect(document.activeElement).toBe(screen.getByTestId('thumb-1'));
+		});
+
+		it('a plain ThumbnailGroup keeps the browser focus scroll', () => {
+			render(TestLightbox, { defaultOpen: true, defaultValue: 0, withThumbnails: true });
+			screen.getByTestId('thumb-0').focus();
+			const focus = vi.spyOn(screen.getByTestId('thumb-1'), 'focus');
+			fireEvent.keyDown(screen.getByTestId('thumb-group'), { key: 'ArrowRight' });
+			expect(focus).toHaveBeenCalledWith({ preventScroll: false });
 		});
 
 		it('Home/End in ThumbnailGroup jump to first/last', () => {

@@ -375,7 +375,6 @@
 
 	/**
 	 * WAAPI transform scrub on the nine-slice pieces around the index commit.
-	 * Slides view transition is baked into ThumbnailStrip (`selectViewTransition`).
 	 */
 	function wrapThumbSelectCommit(commit: () => void, _slides: HTMLElement | null, index: number) {
 		const reduceMotion =

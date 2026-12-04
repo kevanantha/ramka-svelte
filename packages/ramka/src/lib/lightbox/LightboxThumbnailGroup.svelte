@@ -59,11 +59,13 @@
 		event.preventDefault();
 		if (lightbox.navigationLocked || itemCount === 0 || nextIndex === activeIndex) return;
 		// Inside a ThumbnailStrip, reuse its scrub path so arrow keys match
-		// pointer motion, but keep the stage commit instant (no Slides view
-		// transition), like all other keyboard navigation.
-		if (strip) strip.selectIndex(nextIndex, { source: 'thumbnail', stageViewTransition: false });
+		// pointer motion.
+		if (strip) strip.selectIndex(nextIndex, { source: 'thumbnail' });
 		else lightbox.setActiveIndex(nextIndex, 'thumbnail');
-		thumbs.get(nextIndex)?.focus();
+		// A strip positions its own track, and its `overflow: clip` makes the
+		// nearest scroller an ancestor (Slides, when docked inside it) that a
+		// default focus scroll would pan.
+		thumbs.get(nextIndex)?.focus({ preventScroll: !!strip });
 	}
 </script>
 

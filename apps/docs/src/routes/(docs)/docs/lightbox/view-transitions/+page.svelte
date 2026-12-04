@@ -351,12 +351,6 @@
 				so it can't be captured mid-flight), so the live trigger never shows doubled under the morphing
 				snapshot.
 			</li>
-			<li>
-				<strong class={strong}>Thumb-jump crossfade</strong>
-				— the element-scoped Slides transition started by ThumbnailStrip's
-				<code class="text-xs">selectViewTransition</code>, tunable via
-				<code class="text-xs">--lightbox-select-vt-duration/easing</code> on Slides.
-			</li>
 		</ul>
 		<p>
 			Everything except name isolation is gated under
