@@ -489,9 +489,11 @@ export function pullToDismiss(host: PullToDismissHost): Attachment<HTMLElement> 
 			resetWheel();
 			if (!wasVertical) return;
 			if ((dismissNow || Math.abs(pulledY) >= DISMISS_DISTANCE) && count >= MIN_WHEEL_EVENTS) {
-				// The wheel listener never cancels events, so the browser keeps the
-				// whole stream (momentum included) latched to Content's contained
-				// scroll chain and off the page; the latch only stops a restart.
+				// The latch only stops a restart. The wheel listener never cancels
+				// events, so the browser latched this gesture to Content's contained
+				// scroll chain, which keeps the stream off the page while Content is
+				// mounted. Safari drops that latch when the lightbox unmounts; the
+				// close morph's input guard swallows the rest (see vt-input-guard.ts).
 				wheelDismissed = true;
 				dismiss();
 				scheduleSlidesUnlock();
@@ -597,7 +599,7 @@ export function pullToDismiss(host: PullToDismissHost): Attachment<HTMLElement> 
 		el.addEventListener('touchmove', handleTouchMove, { passive: false });
 		// Passive on purpose: cancelling a wheel event would forfeit the browser's
 		// latch of the gesture to Content's contained scroll chain, and the
-		// leftover momentum would scroll the page behind the closing viewer.
+		// leftover momentum would scroll the page behind the lightbox.
 		el.addEventListener('wheel', handleWheel, { passive: true });
 
 		return () => {
