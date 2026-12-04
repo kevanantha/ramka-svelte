@@ -3,9 +3,8 @@ import type { GalleryItem } from '#lib/photos.js';
 
 /**
  * Shared photo catalogue for the intercepted routes example. One list serves
- * the grid page, the shallow-routed modal and the standalone photo page
- * (`photos/[id]`), so a photo's URL can never drift from its slide. The
- * photos are the URL-synced state example's.
+ * the grid page, the layout's viewer and the standalone photo page
+ * (`photos/[id]`), so a photo's URL can never drift from its slide.
  */
 export interface InterceptedPhoto extends GalleryItem {
 	/**

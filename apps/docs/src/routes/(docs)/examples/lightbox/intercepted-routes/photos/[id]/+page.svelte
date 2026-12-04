@@ -3,7 +3,8 @@
   …/photos/5 is a real navigation, not the grid's shallow one, so it renders
   THIS standalone page (Instagram's dedicated photo page is the same move):
   one URL, two presentations. If a reload should keep the grid + open viewer
-  instead, that's the URL-synced state example.
+  instead, that's the Shareable albums example (container: null +
+  ssrSlideShift).
 -->
 <script lang="ts">
 	import { blurPlaceholderStyle, clearBlurPlaceholder } from '#lib/blur-placeholder.js';

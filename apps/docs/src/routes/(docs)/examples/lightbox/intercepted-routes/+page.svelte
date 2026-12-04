@@ -1,57 +1,34 @@
 <!--
-  The grid is plain links, NOT Lightbox.Triggers. A click is a shallow
-  navigation to the photo URL (`goto(href, { shallow: true })`), and while
-  the current history entry's shallow target is the photos/[id] route, an
-  already-open lightbox (PhotoModal) mounts over the grid. That's the
-  SvelteKit form of Next.js's intercepted + parallel routes, and the same
-  tradeoff versus the URL-synced state example: the open never flows through
-  the library's gesture path, so there is no trigger morph (the viewer fades
-  in), and a reload on a photo URL renders the standalone page
-  (photos/[id]) rather than this grid with the viewer open.
-
-  A shallow navigation never scrolls, so the grid keeps its position while
-  the modal is up.
+  Each tile is a Lightbox.Trigger that also shallow-navigates to the photo URL
+  (see PhotoTile): the click opens the viewer through the gesture path, so it
+  morphs from the tile, and the same click pushes the photo URL while this
+  page stays on screen (the layout's PhotoViewer follows it). A refresh on a
+  photo URL still renders a different presentation (the standalone page,
+  photos/[id]).
 -->
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import ExampleShell from '#lib/components/ExampleShell.svelte';
-	import { blurPlaceholderStyle, clearBlurPlaceholder } from '#lib/blur-placeholder.js';
-	import PhotoModal from './PhotoModal.svelte';
-	import {
-		EXAMPLE_BASE_PATH,
-		EXAMPLE_PAGE_TITLE,
-		interceptedPhotos,
-		interceptedPhotoTitle
-	} from './photos';
+	import PhotoTile from './PhotoTile.svelte';
+	import { EXAMPLE_PAGE_TITLE, interceptedPhotos, interceptedPhotoTitle } from './photos';
 
 	const PHOTO_ROUTE = '/(docs)/examples/lightbox/intercepted-routes/photos/[id]';
 
-	// The "intercepted" photo: the shallow target, while it is a photo route.
-	// Back to the grid entry clears `page.shallow`, which unmounts the modal.
-	const modalIndex = $derived(
+	// The photo the URL shows while the viewer is up over the grid.
+	const shownPhoto = $derived(
 		page.shallow?.route?.id === PHOTO_ROUTE
-			? interceptedPhotos.findIndex((photo) => photo.id === page.shallow?.params?.id)
-			: -1
+			? interceptedPhotos.find((photo) => photo.id === page.shallow?.params?.id)
+			: undefined
 	);
 
 	const title = $derived(
-		`${modalIndex === -1 ? EXAMPLE_PAGE_TITLE : interceptedPhotoTitle(interceptedPhotos[modalIndex]!)} — ramka-svelte`
+		`${shownPhoto ? interceptedPhotoTitle(shownPhoto) : EXAMPLE_PAGE_TITLE} — ramka-svelte`
 	);
 
 	const description =
-		'A photo grid wired to SvelteKit shallow routing: clicking a tile shallow-navigates to the photo URL and the lightbox opens over the grid; loading that URL cold renders a standalone photo page instead. Built with ramka-svelte.';
+		'A photo grid wired to SvelteKit shallow routing: clicking a tile morphs the lightbox open and shallow-navigates to the photo URL; loading that URL cold renders a standalone photo page instead. Built with ramka-svelte.';
 	// Share cards describe the grid, whatever photo the live title follows.
 	const cardTitle = `${EXAMPLE_PAGE_TITLE} — ramka-svelte`;
-
-	function intercept(event: MouseEvent & { currentTarget: HTMLAnchorElement }) {
-		// Let the browser have modified clicks (new tab, download, …).
-		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-			return;
-		}
-		event.preventDefault();
-		void goto(event.currentTarget.href, { shallow: true });
-	}
 </script>
 
 <svelte:head>
@@ -70,37 +47,18 @@
 	docsLabel="State & lifecycle docs"
 >
 	{#snippet description()}
-		The nextgram pattern, SvelteKit style: a grid of plain links whose clicks shallow-navigate to
-		/photos/[id] (goto with shallow: true), and a modal that mounts an already-open, controlled
-		lightbox over the grid while that shallow entry is current — browser Back closes it.
-		Hard-loading the same photo URL skips the modal entirely and renders a standalone photo page:
-		one URL, two presentations. Compare with the URL-synced state example, which keeps one
-		presentation (grid + viewer) on refresh and keeps trigger morphs.
+		The nextgram pattern with a morph, SvelteKit style: one controlled lightbox in the layout,
+		opened over the grid while the current history entry is a shallow navigation to /photos/[id]
+		(goto with shallow: true). Every tile is a Lightbox.Trigger that also shallow-navigates to the
+		photo URL, so a click morphs the viewer open from the tile and updates the URL in one go.
+		Swiping rewrites the URL in place, closing morphs back onto the tile and pops the entry, and
+		browser Back and Forward close and reopen the viewer. Hard-loading a photo URL skips the viewer
+		entirely and renders a standalone photo page: one URL, two presentations.
 	{/snippet}
 
 	<div class="grid max-w-2xl grid-cols-2 gap-4 sm:grid-cols-3">
 		{#each interceptedPhotos as photo (photo.id)}
-			<a
-				href="{EXAMPLE_BASE_PATH}/photos/{photo.id}"
-				onclick={intercept}
-				class="block overflow-hidden rounded-xl"
-			>
-				<img
-					{@attach clearBlurPlaceholder}
-					src={photo.src}
-					alt={photo.alt}
-					width={photo.width}
-					height={photo.height}
-					loading="lazy"
-					decoding="async"
-					style={blurPlaceholderStyle(photo)}
-					class="block aspect-square h-auto w-full rounded-xl bg-neutral-100 object-cover transition duration-200 hover:opacity-90 dark:bg-neutral-800"
-				/>
-			</a>
+			<PhotoTile {photo} />
 		{/each}
 	</div>
 </ExampleShell>
-
-{#if modalIndex !== -1}
-	<PhotoModal initialPhotoId={interceptedPhotos[modalIndex]!.id} />
-{/if}

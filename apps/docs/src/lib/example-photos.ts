@@ -1,8 +1,8 @@
 /**
  * Photos for the lightbox examples, from the original ramka docs
  * (app/_assets/photos; Unsplash license via picsum.photos). `ramkaPhotos`
- * feeds the photos app and infinite scroll; `mbPhotos` the URL-synced state
- * and intercepted routes examples.
+ * feeds the photos app and infinite scroll; `mbPhotos` the intercepted
+ * routes example.
  *
  * `blurDataURL` is the 8px LQIP Next.js generated for the original's
  * `placeholder="blur"`, copied from ramka.dev's server HTML (see

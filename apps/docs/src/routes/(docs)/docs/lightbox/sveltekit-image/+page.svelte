@@ -117,8 +117,8 @@
 			opens — a server-rendered open has no gesture, and before hydration nothing is decoded to paint
 			from — while the inlined LQIP is in the server HTML itself. For those visits, destination blur is
 			the only placeholder that can exist on first paint: enable it for the deep-link visit and keep destinations
-			clean for regular visits (decide once per mount, like the portal container). See the URL-synced
-			state example.
+			clean for regular visits (decide once per mount, like the portal container). See the
+			<DocsLink href="/examples/lightbox/shareable-albums">Shareable albums</DocsLink> example.
 		</p>
 	</DocsSection>
 
