@@ -38,9 +38,9 @@
 		item = {}
 	}: {
 		root?: Omit<LightboxRootProps, 'children'>;
-		/** Number of triggers (index 0…n-1, `data-testid="trigger-{i}"`). */
+		/** Number of triggers (itemId "0"…"n-1", `data-testid="trigger-{i}"`). */
 		triggers?: number;
-		trigger?: Omit<LightboxTriggerProps, 'index' | 'children'> & DataProps;
+		trigger?: Omit<LightboxTriggerProps, 'itemId' | 'children'> & DataProps;
 		portal?: Omit<LightboxPortalProps, 'children'> & DataProps;
 		/** Render a Backdrop with these props. */
 		backdrop?: LightboxBackdropProps & DataProps;
@@ -49,12 +49,12 @@
 		close?: Omit<LightboxCloseProps, 'children'> & DataProps;
 		slides?: Omit<ComponentProps<typeof SlidesHost>, 'children' | 'count'> & DataProps;
 		/** Item count, or per-item props. */
-		items?: number | (Omit<LightboxItemProps, 'index'> & DataProps)[];
+		items?: number | (Omit<LightboxItemProps, 'index' | 'itemId'> & DataProps)[];
 		/** Props every item gets (per-item props win). */
-		item?: Omit<LightboxItemProps, 'index' | 'children'> & DataProps;
+		item?: Omit<LightboxItemProps, 'index' | 'itemId' | 'children'> & DataProps;
 	} = $props();
 
-	type ItemProps = Omit<LightboxItemProps, 'index'> & DataProps;
+	type ItemProps = Omit<LightboxItemProps, 'index' | 'itemId'> & DataProps;
 	const itemProps: ItemProps[] = $derived(
 		typeof items === 'number' ? Array.from({ length: items }, () => ({})) : items
 	);
@@ -62,8 +62,9 @@
 
 <Lightbox.Root {...root}>
 	{#each { length: triggers }, i (i)}
-		<Lightbox.Trigger index={i} data-testid="trigger-{i}" {...trigger}>Trigger {i}</Lightbox.Trigger
-		>
+		<Lightbox.Trigger itemId={String(i)} data-testid="trigger-{i}" {...trigger}>
+			Trigger {i}
+		</Lightbox.Trigger>
 	{/each}
 	<Lightbox.Portal {...portal}>
 		{#if backdrop}
@@ -76,7 +77,7 @@
 			<SlidesHost {...slides} count={itemProps.length}>
 				{#snippet children(i)}
 					{@const own = itemProps[i]}
-					<Lightbox.Item index={i} {...item} {...own}>
+					<Lightbox.Item index={i} itemId={String(i)} {...item} {...own}>
 						{#snippet children(state)}
 							{#if own.children}
 								{@render own.children(state)}

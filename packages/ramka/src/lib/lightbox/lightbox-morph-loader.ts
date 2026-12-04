@@ -3,6 +3,7 @@ import type { MorphHost, ViewTransitionMorph } from './view-transition-morph';
 export interface MorphRuntime {
 	createViewTransitionMorph: (host: MorphHost) => ViewTransitionMorph;
 	ensureVtStructuralStyles: () => void;
+	waitForStableTrigger: typeof import('./reveal-wait').waitForStableTrigger;
 }
 
 let cached: MorphRuntime | null = null;

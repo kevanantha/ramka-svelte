@@ -22,25 +22,48 @@
 		 * isn't the whole trigger (say, the image inside a captioned card).
 		 */
 		morph: Attachment<HTMLElement>;
-		/** Whether the lightbox is open. */
+		/** Whether the lightbox is open and this trigger opened it. */
 		open: boolean;
-		/** Whether this trigger's index is the active item. */
+		/** Whether this trigger's item is the active item. */
 		active: boolean;
 	}
 
-	export interface LightboxTriggerProps extends Omit<HTMLButtonAttributes, 'children'> {
-		/** Item index this trigger opens. */
-		index: number;
+	/**
+	 * Every Trigger prop. The exported `LightboxTriggerProps` makes `payload`
+	 * required once the handle declares a payload type.
+	 */
+	export interface LightboxTriggerAllProps<Payload = unknown> extends Omit<
+		HTMLButtonAttributes,
+		'children'
+	> {
 		/**
-		 * Stable id for this trigger, also applied as the DOM `id`. Needed for
-		 * `handle.open(index, { triggerId })` to associate an open with it.
+		 * The item this trigger opens: the `itemId` of a `Lightbox.Item`. Only
+		 * triggers whose `itemId` is in the open gallery take part in the morph,
+		 * placeholders and `morphTo`, so one Root can serve many galleries.
 		 */
-		id?: string;
+		itemId: string;
+		/**
+		 * Items this trigger stands in for without opening them, for grids whose
+		 * visible tiles aren't simply the first photos (a curated "Show all
+		 * photos" tile). While one of them is active the close morph lands on
+		 * this trigger, crossfading since the tile shows a different photo; an
+		 * item's own trigger always wins. A "+N" tile after the first photos
+		 * doesn't need this: `morphTo="closest"` already lands on it.
+		 */
+		overflowItemIds?: readonly string[];
+		/**
+		 * Data for the gallery this trigger opens, read in the viewer with
+		 * `getLightboxPayload()`. Pass whatever the viewer needs — the full image
+		 * list, or just an id to look it up by. Required when the handle declares
+		 * a payload type (`createHandle<Payload>()`), so a trigger can't silently
+		 * reopen the previous gallery.
+		 */
+		payload?: Payload;
 		/**
 		 * Handle from `Lightbox.createHandle()`. Pass the same handle as Root to
 		 * use this Trigger outside the Root tree (detached triggers).
 		 */
-		handle?: LightboxHandle;
+		handle?: LightboxHandle<Payload>;
 		/**
 		 * Crossfade trigger and item snapshots during the morph. Omit for a
 		 * hard-cut morph (trigger and item show the same image).
@@ -52,6 +75,10 @@
 		ref?: HTMLButtonElement | null;
 	}
 
+	export type LightboxTriggerProps<Payload = unknown> = unknown extends Payload
+		? LightboxTriggerAllProps<Payload>
+		: LightboxTriggerAllProps<Payload> & { payload: Payload };
+
 	const [getTriggerContext, setTriggerContext, hasTriggerContext] =
 		createContext<LightboxTriggerRenderState>();
 
@@ -59,11 +86,15 @@
 	export function getLightboxTriggerContext(): LightboxTriggerRenderState | undefined {
 		return hasTriggerContext() ? getTriggerContext() : undefined;
 	}
+
+	const OPEN_BIT = 1;
+	const ACTIVE_BIT = 2;
+	const MORPH_TARGET_BIT = 4;
 </script>
 
-<script lang="ts">
+<script lang="ts" generics="Payload = unknown">
 	import { untrack } from 'svelte';
-	import { BROWSER } from 'esm-env';
+	import { BROWSER, DEV } from 'esm-env';
 	import { getOptionalLightboxContext } from './lightbox-state.svelte';
 	import {
 		getLightboxHandleHost,
@@ -79,8 +110,9 @@
 	import { LightboxTriggerDataAttributes } from './lightbox-data-attributes';
 
 	let {
-		index,
-		id,
+		itemId,
+		overflowItemIds,
+		payload,
 		handle,
 		crossfade,
 		children,
@@ -90,121 +122,100 @@
 		onfocus,
 		onpointerdown,
 		...rest
-	}: LightboxTriggerProps = $props();
+	}: LightboxTriggerAllProps<Payload> = $props();
 
-	// Under a Root, the Root's state. Detached (outside any Root), the state of
-	// the Root bound to `handle`, read through the handle.
-	const lightbox = getOptionalLightboxContext();
-	if (!lightbox && !untrack(() => handle)) {
+	// Triggers never write the Root's index maps: the Root joins them to items
+	// by `itemId`, through its host — reached via `handle`, or the enclosing
+	// Root when there is none.
+	const enclosing = getOptionalLightboxContext();
+	if (!enclosing && !untrack(() => handle)) {
 		throw new Error(
 			'Lightbox.Trigger must be used within a Lightbox.Root, or passed a handle from Lightbox.createHandle()'
 		);
 	}
-	const host = $derived(!lightbox && handle ? getLightboxHandleHost(handle) : null);
+	if (DEV && typeof untrack(() => itemId) !== 'string') {
+		console.error(
+			'[ramka] Lightbox.Trigger needs an `itemId`: the `itemId` of the Lightbox.Item it opens.'
+		);
+	}
+	const host = $derived(handle ? getLightboxHandleHost(handle) : (enclosing?.host ?? null));
 
 	const element = $derived(ref);
 	let imageNode = $state.raw<HTMLImageElement | null>(null);
-	let morphNode = $state<HTMLElement | null>(null);
+	let morphNode = $state.raw<HTMLElement | null>(null);
 
-	const open = $derived(lightbox ? lightbox.open : (host?.isOpen ?? false));
-	const active = $derived(
-		open && (lightbox ? lightbox.activeIndex : (host?.activeIndex ?? 0)) === index
-	);
-
-	/** Whether this trigger is the morph source for the current state. */
-	const morphTarget = $derived.by(() => {
-		// A detached trigger can't resolve the Root's registries: its own
-		// active state stands in.
-		if (!lightbox) return active;
-		if (!lightbox.open) return false;
-		const activeIndex = lightbox.activeIndex;
-		const morphTo = lightbox.morphTo;
-		if (morphTo === 'origin') return index === lightbox.openingTriggerIndex;
-		if (morphTo === 'closest') {
-			const triggers = lightbox.triggerElements;
-			if (triggers.has(activeIndex)) return activeIndex === index;
-			let best = -1;
-			let bestDist = Infinity;
-			for (const idx of triggers.keys()) {
-				const dist = Math.abs(idx - activeIndex);
-				if (dist < bestDist) {
-					bestDist = dist;
-					best = idx;
-				}
-			}
-			return index === best;
+	// Triggers are an O(n) population (one per grid tile, or thousands in a
+	// feed), so each derives one packed primitive off the Root's host: a change
+	// (open, navigation, a trigger or item registering) re-renders only the
+	// triggers whose own bits flipped. A trigger is "open" only while the
+	// viewer it opened is up. Elements (not indexes) decide morph target and
+	// opener, so duplicate triggers of one item stay apart.
+	const bits = $derived.by(() => {
+		if (!host?.isOpen) return 0;
+		// Server render: items register in effects, which never run there, so
+		// compare against the Root's active `itemId`. The active trigger stamps
+		// itself as the morph target (`origin` has no opening trigger on a fresh
+		// page, and no trigger is the opener).
+		if (!BROWSER) {
+			if (handle || host.activeItemId !== itemId) return 0;
+			return ACTIVE_BIT | (host.morphTo === 'origin' ? 0 : MORPH_TARGET_BIT);
 		}
-		return activeIndex === index;
+		const resolved = host.getItemIndex(itemId);
+		if (resolved < 0) return 0;
+		const el = element;
+		return (
+			(host.activeIndex === resolved ? ACTIVE_BIT : 0) |
+			(el && host.morphTargetElement === el ? MORPH_TARGET_BIT : 0) |
+			(el && host.openingElement === el ? OPEN_BIT : 0)
+		);
 	});
+	const open = $derived((bits & OPEN_BIT) !== 0);
+	const active = $derived((bits & ACTIVE_BIT) !== 0);
+	const morphTarget = $derived((bits & MORPH_TARGET_BIT) !== 0);
 
-	// Handle registration (detached or not), so `handle.open(i, { triggerId })`
-	// and a detached trigger's morph resolve to this element.
+	// Content key, not the array: consumers pass a fresh array every render.
+	const overflowKey = $derived(overflowItemIds?.join('\u0000') ?? '');
+
+	// Register with the handle's Root, or with the enclosing Root. The
+	// registration object is mutated in place as the nodes attach (below).
 	const uid = $props.id();
-	const handleTriggerId = $derived(id ?? uid);
-	let handleRegistration: LightboxHandleTriggerRegistration | null = null;
+	let registration: LightboxHandleTriggerRegistration | null = null;
 	$effect.pre(() => {
 		const h = handle;
-		if (!h) return;
 		const reg: LightboxHandleTriggerRegistration = {
-			id: handleTriggerId,
-			index,
-			element: null,
-			image: null,
-			morphElement: null
+			id: uid,
+			itemId,
+			overflowItemIds: overflowKey ? overflowKey.split('\u0000') : undefined,
+			element: untrack(() => element),
+			image: untrack(() => imageNode),
+			morphElement: untrack(() => morphNode)
 		};
-		handleRegistration = reg;
-		const unregister = registerHandleTrigger(h, reg);
+		registration = reg;
+		const unregister = untrack(() =>
+			h ? registerHandleTrigger(h, reg) : enclosing?.registerKeyedTrigger(reg)
+		);
 		return () => {
-			if (handleRegistration === reg) handleRegistration = null;
-			unregister();
+			if (registration === reg) registration = null;
+			if (unregister) untrack(unregister);
 		};
 	});
 	$effect.pre(() => {
 		const h = handle;
-		const reg = handleRegistration;
-		// Read every tracked field before bailing, so later changes re-sync.
+		// Read every tracked node before bailing, so later changes re-sync.
 		const nodes = { element, image: imageNode, morphElement: morphNode };
-		void handleTriggerId;
-		void index;
-		if (!h || !reg) return;
+		void itemId;
+		void overflowKey;
+		const reg = registration;
+		if (!reg) return;
+		if (
+			reg.element === nodes.element &&
+			reg.image === nodes.image &&
+			reg.morphElement === nodes.morphElement
+		) {
+			return;
+		}
 		Object.assign(reg, nodes);
-		touchHandleTrigger(h, reg);
-	});
-
-	// Under a Root, an `id` also registers here for `handle.open` lookups.
-	$effect(() => {
-		const triggerId = id;
-		const ids = lightbox?.triggerIds;
-		if (!triggerId || !ids) return;
-		const entry = { id: triggerId, index, element, image: imageNode };
-		ids.set(triggerId, entry);
-		return () => {
-			if (ids.get(triggerId) === entry) ids.delete(triggerId);
-		};
-	});
-
-	// Register in the index-keyed trigger registry (last-registered wins).
-	$effect(() => {
-		const el = element;
-		const i = index;
-		if (!el || !lightbox) return;
-		const registry = lightbox.triggerElements;
-		registry.set(i, el);
-		return () => {
-			if (registry.get(i) === el) registry.delete(i);
-			lightbox.triggerMorphElements.delete(el);
-		};
-	});
-
-	// Register the designated morph descendant (element-keyed, so triggers
-	// sharing an index stay correct). No entry → the trigger morphs itself.
-	$effect(() => {
-		const el = element;
-		const node = morphNode;
-		if (!el || !lightbox) return;
-		const registry = lightbox.triggerMorphElements;
-		if (node) registry.set(el, node);
-		else registry.delete(el);
+		untrack(() => (h ? touchHandleTrigger(h, reg) : enclosing?.touchKeyedTrigger(reg)));
 	});
 
 	// `data-morph-target` on the resolved morph element hides the trigger
@@ -222,12 +233,8 @@
 
 	const image: Attachment<HTMLImageElement> = (node) => {
 		imageNode = node;
-		const i = index;
-		const registry = lightbox?.triggerImageElements;
-		registry?.set(i, node);
 		return () => {
 			if (imageNode === node) imageNode = null;
-			if (registry?.get(i) === node) registry.delete(i);
 		};
 	};
 
@@ -238,11 +245,20 @@
 		};
 	};
 
-	// Intent warm-up: hover, focus and pointerdown all prefetch the morph chunk.
+	// Intent warm-up: hover, focus and pointerdown all prefetch the engines.
+	// Event-time host read — config, not render state.
 	function warmEngines() {
-		if (lightbox?.viewTransition) prefetchMorphRuntime();
+		if (host?.viewTransition) prefetchMorphRuntime();
 		prefetchZoomRuntime();
 		prefetchPullRuntime();
+	}
+
+	// Open through the Root's host, with this element as the morph origin.
+	function openLightbox() {
+		const reg = registration;
+		if (host && reg) host.openFromTrigger(reg, payload);
+		// Unbound handle: let it warn.
+		else handle?.open(itemId, { payload });
 	}
 
 	const renderState: LightboxTriggerRenderState = {
@@ -257,32 +273,20 @@
 	};
 	setTriggerContext(renderState);
 
-	// `aria-expanded` only on the trigger that actually opened the dialog. A
-	// detached trigger can't track the origin: it falls back to the open state.
-	const openedByThisTrigger = $derived(
-		lightbox ? open && element !== null && lightbox.openingTriggerElement === element : open
-	);
-
 	// SERVER PAINT ONLY: a server-rendered open lightbox would otherwise paint
 	// its active trigger un-hidden until hydration. The trigger root is the
 	// best stand-in the server knows about (a `morph` node only attaches on the
 	// client); hydration removes it and the morph-target effect above puts the
-	// attribute on the resolved element before the next paint. Stamped from
-	// `active`, not `morphTarget`: the `closest` resolver walks a registry
-	// that is empty on the server. `origin` stays unstamped (no opening
-	// trigger on a server-rendered page).
-	const serverMorphTarget = $derived(
-		!BROWSER && active && lightbox?.morphTo !== 'origin' ? '' : undefined
-	);
+	// attribute on the resolved element before the next paint.
+	const serverMorphTarget = $derived(!BROWSER && morphTarget ? '' : undefined);
 </script>
 
 <button
 	bind:this={ref}
 	type="button"
 	aria-haspopup="dialog"
-	aria-expanded={openedByThisTrigger}
-	aria-controls={open && lightbox ? `${lightbox.baseId}-content` : undefined}
-	{id}
+	aria-expanded={open}
+	aria-controls={open ? host?.contentId : undefined}
 	data-ramka-trigger=""
 	data-popup-open={open ? '' : undefined}
 	data-active={active ? '' : undefined}
@@ -291,9 +295,7 @@
 	{...rest}
 	onclick={(event) => {
 		onclick?.(event);
-		if (lightbox) lightbox.openFromTrigger(index, element, imageNode);
-		// Detached: open through the shared handle (associates this element).
-		else handle?.open(index, { triggerId: handleTriggerId });
+		openLightbox();
 	}}
 	onpointerenter={(event) => {
 		onpointerenter?.(event);

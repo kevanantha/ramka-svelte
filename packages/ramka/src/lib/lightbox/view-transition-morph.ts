@@ -20,8 +20,9 @@ import {
 	LightboxDocumentDataAttributes,
 	LightboxSlideDataAttributes
 } from './lightbox-data-attributes';
-import { resolveScrollTriggerOption, resolveTriggerIndex, scrollTriggerEl } from './scroll-trigger';
+import { resolveScrollTriggerOption, scrollTriggerEl } from './scroll-trigger';
 import type { ScrollTriggerIntoView } from './scroll-trigger';
+import type { LightboxTriggerMatch } from './lightbox-state.svelte';
 
 // ---------------------------------------------------------------------------
 // View Transition helpers
@@ -702,7 +703,6 @@ function clearMorphState(docEl: HTMLElement, owner: number) {
  * never caches a value across an `await`.
  */
 interface MorphHost {
-	readonly morphTo: 'active' | 'origin' | 'closest';
 	readonly scrollTriggerIntoView: ScrollTriggerIntoView;
 	/** Upper bound (ms) to await the destination image decode; 0 disables. */
 	readonly decodeMaxWait: number;
@@ -715,7 +715,13 @@ interface MorphHost {
 		| undefined;
 	/** The AbortController for the in-flight `onBeforeOpen` (if any). */
 	beforeOpenAbort: AbortController | null;
-	readonly triggerElements: Map<number, HTMLElement>;
+	/**
+	 * The connected trigger of the open gallery's item at an index. Closing onto
+	 * a stand-in (a "+N" tile) always crossfades: it shows a different photo.
+	 */
+	triggerAt(index: number): LightboxTriggerMatch | null;
+	/** The index whose trigger the close lands on (respects `morphTo`). */
+	resolveCloseTriggerIndex(): number;
 	/** Trigger element → its designated morph descendant (see findTriggerMorphTarget). */
 	readonly triggerMorphElements: WeakMap<HTMLElement, HTMLElement>;
 	readonly activeItemElement: HTMLElement | null;
@@ -728,11 +734,11 @@ interface MorphHost {
 	readonly destinationMorphElement: HTMLElement | null;
 	readonly openingTriggerIndex: number;
 	/**
-	 * Exact opening trigger (the clicked one). Preferred over the index map so
-	 * the morph is correct when several triggers share one index.
+	 * Exact opening trigger (the clicked one, or the item's for `handle.open`).
+	 * Preferred over `triggerAt` so the morph is correct when several triggers
+	 * show one item.
 	 */
 	readonly openingTriggerElement: HTMLElement | null;
-	readonly activeIndex: number;
 	/**
 	 * The Root's `viewTransition` prop value. Named presets select the morph
 	 * timing (see vt-timing.ts); `true`/unknown values run the default preset.
@@ -759,6 +765,11 @@ interface MorphHost {
 	commitAbortPrepare(): void;
 	/** flushSync body that hides the viewer; unmount waits for onCloseComplete. */
 	commitClose(): void;
+	/**
+	 * Runs the `onOpenComplete` moment of `scrollTriggerIntoView` (scroll the
+	 * close target into view, or `reveal` it), just before `onOpenComplete`.
+	 */
+	scrollTriggerOnOpenComplete(): void;
 	/** Fired once the open morph settles (and its generation is still current). */
 	onOpenComplete(): void;
 	/**
@@ -810,10 +821,9 @@ function createViewTransitionMorph(host: MorphHost): ViewTransitionMorph {
 		host.beforeOpenAbort = beforeOpenAbort;
 
 		const triggerIdx = host.openingTriggerIndex;
-		// Prefer the exact origin element (click / handle.triggerId) over the
-		// index map — last-registered wins in the map when indexes collide.
-		const triggerEl =
-			host.openingTriggerElement ?? host.triggerElements.get(triggerIdx) ?? undefined;
+		// Prefer the exact origin element (click / handle.open) over the item's
+		// trigger: several triggers can show one item.
+		const triggerEl = host.openingTriggerElement ?? host.triggerAt(triggerIdx)?.element;
 		const triggerTarget = triggerEl
 			? findTriggerMorphTarget(triggerEl, host.triggerMorphElements)
 			: null;
@@ -1067,19 +1077,7 @@ function createViewTransitionMorph(host: MorphHost): ViewTransitionMorph {
 			// Reposition the active trigger while the viewer still covers the page
 			// (and scroll is locked), so a later close morph lands on-screen with no
 			// visible jump at close start. Invisible now; only pays off on close.
-			const openCompleteScroll = resolveScrollTriggerOption(
-				host.scrollTriggerIntoView,
-				'onOpenComplete'
-			);
-			if (openCompleteScroll) {
-				const idx = resolveTriggerIndex(
-					host.activeIndex,
-					host.morphTo,
-					host.openingTriggerIndex,
-					host.triggerElements
-				);
-				scrollTriggerEl(host.triggerElements.get(idx), openCompleteScroll);
-			}
+			host.scrollTriggerOnOpenComplete();
 
 			host.onOpenComplete();
 		});
@@ -1124,13 +1122,8 @@ function createViewTransitionMorph(host: MorphHost): ViewTransitionMorph {
 			host.itemMorphElements,
 			host.destinationMorphElement
 		);
-		const triggerIdx = resolveTriggerIndex(
-			host.activeIndex,
-			host.morphTo,
-			host.openingTriggerIndex,
-			host.triggerElements
-		);
-		const triggerEl = host.triggerElements.get(triggerIdx);
+		const trigger = host.triggerAt(host.resolveCloseTriggerIndex());
+		const triggerEl = trigger?.element;
 		const triggerTarget = triggerEl
 			? findTriggerMorphTarget(triggerEl, host.triggerMorphElements)
 			: null;
@@ -1140,7 +1133,7 @@ function createViewTransitionMorph(host: MorphHost): ViewTransitionMorph {
 		// root crossfade instead.
 		const canMorph = !!triggerTarget && !!itemTarget;
 		const useCrossfade = canMorph
-			? shouldUseCrossfade(triggerEl?.dataset.crossfade, 'closing')
+			? trigger?.standIn || shouldUseCrossfade(triggerEl?.dataset.crossfade, 'closing')
 			: true;
 
 		// Batch all reads before any writes to avoid forced reflow. Resolve to
@@ -1222,7 +1215,6 @@ export {
 	startViewTransition,
 	waitForImageDecode,
 	scrollTriggerEl,
-	resolveTriggerIndex,
 	resolveScrollTriggerOption,
 	getFullBleedAxes,
 	isHorizontallyFullBleed,

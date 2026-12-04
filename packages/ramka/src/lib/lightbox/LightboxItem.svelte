@@ -37,6 +37,12 @@
 	export interface LightboxItemProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
 		/** The index of this item in the collection. */
 		index: number;
+		/**
+		 * Stable identity of this item: the id of the photo in your data. Triggers
+		 * open it by the same `itemId`, Root's `value` names it, and it stays the
+		 * active item when others are inserted before it.
+		 */
+		itemId: string;
 		/** Caption shown by `Lightbox.Caption` while this item is active. */
 		caption?: LightboxCaptionContent;
 		children?: Snippet<[LightboxItemRenderState]>;
@@ -61,6 +67,7 @@
 
 	let {
 		index,
+		itemId,
 		caption,
 		children,
 		ref = $bindable(null),
@@ -71,9 +78,13 @@
 	const lightbox = getLightboxContext();
 	const slides = getSlidesPreload();
 
-	const active = $derived(index === lightbox.activeIndex);
+	// While an open by `itemId` is still resolving, `activeIndex` is the
+	// previous one: render as inactive and outside the preload window, so the
+	// stale index mounts no slide content.
+	const active = $derived(!lightbox.resolvingOpen && index === lightbox.activeIndex);
 	/** Inside Slides, only the active item ± `preload` neighbors render. */
 	const visible = $derived.by(() => {
+		if (lightbox.resolvingOpen) return false;
 		const linear = Math.abs(index - lightbox.activeIndex);
 		const count = lightbox.itemCount;
 		const distance = lightbox.loop && count > 0 ? Math.min(linear, count - linear) : linear;
@@ -134,6 +145,16 @@
 		if (active && ref) lightbox.activeItemElement = ref;
 	});
 
+	// The other half of the trigger join: `itemId` → index. Registered whether
+	// or not the item is in the preload window.
+	$effect(() => {
+		if (DEV && typeof itemId !== 'string') {
+			console.error(`[ramka] Lightbox.Item index=${index} needs an \`itemId\`.`);
+			return;
+		}
+		return lightbox.registerItemId(itemId, index);
+	});
+
 	// Counted now, published once the flush's effects run (see registerItem).
 	onDestroy(lightbox.registerItem());
 	$effect(() => lightbox.publishItemCount());
@@ -170,15 +191,19 @@
 		if (img.complete && img.naturalWidth > 0) return;
 
 		const clicked = lightbox.openingTriggerIndex === index ? lightbox.openingTriggerImage : null;
-		const source = clicked ?? lightbox.triggerImageElements.get(index) ?? null;
+		const trigger = lightbox.triggerAt(index);
+		const source = clicked ?? trigger?.image ?? null;
 		const src = source?.currentSrc ?? '';
 
 		if (!src) {
 			if (DEV && !warned) {
 				const triggerRoot =
 					(lightbox.openingTriggerIndex === index ? lightbox.openingTriggerElement : null) ??
-					lightbox.triggerElements.get(index);
-				if (triggerRoot?.querySelector('img') && !lightbox.triggerImageElements.has(index)) {
+					trigger?.element ??
+					null;
+				// A stand-in tile shows another photo: its image is not this item's.
+				const triggerHasImage = !trigger?.standIn && !!triggerRoot?.querySelector('img');
+				if (triggerHasImage && !trigger?.image) {
 					warned = true;
 					console.warn(
 						`[ramka] Lightbox.Item index=${index}: image not yet loaded and no placeholder ` +

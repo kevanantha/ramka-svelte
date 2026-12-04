@@ -20,7 +20,7 @@
  *               ├─ Slides → Slide → Item → Media
  *               └─ chrome      Close, Prev/Next, Counter, Caption, thumbs
  */
-import { createContext, untrack, type Snippet } from 'svelte';
+import { createContext, flushSync, tick, untrack, type Snippet } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { DEV } from 'esm-env';
 
@@ -39,13 +39,16 @@ import {
 	resolveScrollTriggerOption,
 	resolveTriggerIndex,
 	scrollTriggerEl,
-	type ScrollTriggerIntoView
+	type ScrollTriggerIntoView,
+	type ScrollTriggerMoment,
+	type ScrollTriggerReveal
 } from './scroll-trigger';
 import {
 	bindLightboxHandle,
-	getHandleTrigger,
-	type LightboxHandle,
-	type LightboxHandleOpenOptions
+	type AnyLightboxHandle,
+	type LightboxHandleHost,
+	type LightboxHandleOpenOptions,
+	type LightboxHandleTriggerRegistration
 } from './lightbox-handle.svelte';
 import type { SlidesGeometry } from './lightbox-slides-geometry';
 import type { TextDirection } from './lightbox-direction';
@@ -54,6 +57,15 @@ import type { MorphHost, ViewTransitionMorph } from './view-transition-morph';
 
 export type NavigationSource =
 	'trigger' | 'keyboard' | 'thumbnail' | 'button' | 'scroll' | 'imperative';
+
+/** The connected Trigger an item of the open gallery morphs to and from. */
+export interface LightboxTriggerMatch {
+	element: HTMLElement;
+	/** The trigger's own `image`; `null` for a stand-in, which shows another photo. */
+	image: HTMLImageElement | null;
+	/** A "+N" tile covering the item through `overflowItemIds`. */
+	standIn: boolean;
+}
 
 /** Options for a close (`setOpen(false, …)`) that tune return-focus behavior. */
 export interface LightboxCloseOptions {
@@ -111,13 +123,18 @@ export interface ActiveZoomControls {
  */
 export interface LightboxStateProps {
 	open: boolean;
-	value: number;
+	/** `itemId` of the active item; `undefined` until one is named or navigated to. */
+	value: string | undefined;
 	readonly onOpenChange?: (open: boolean) => void;
 	readonly onOpenChangeComplete?: (open: boolean) => void;
-	readonly onValueChange?: (value: number, metadata: { source: NavigationSource }) => void;
+	readonly onValueChange?: (
+		value: string,
+		details: { index: number; source: NavigationSource }
+	) => void;
 	readonly onBeforeOpen?: LightboxBeforeOpen;
 	readonly onBeforeClose?: LightboxBeforeClose;
-	readonly count?: number;
+	readonly itemIds?: readonly string[];
+	readonly defaultPayload?: unknown;
 	readonly loop: boolean;
 	readonly dir?: TextDirection;
 	readonly viewTransition: boolean | LightboxViewTransitionPreset;
@@ -126,12 +143,24 @@ export interface LightboxStateProps {
 	readonly awaitImageDecode: boolean | number;
 }
 
-/** A Trigger with an `id`, as `handle.open(index, { triggerId })` resolves it. */
-export interface TriggerIdEntry {
-	id: string;
-	index: number;
-	element: HTMLElement | null;
-	image: HTMLImageElement | null;
+/**
+ * Most recently mounted connected registration, preferring `preferred` (the
+ * trigger that opened the lightbox) — a message can render the same image
+ * twice, e.g. a reply quote.
+ */
+function pickTriggerRegistration(
+	regs: LightboxHandleTriggerRegistration[] | undefined,
+	preferred: HTMLElement | null
+): LightboxHandleTriggerRegistration | null {
+	let pick: LightboxHandleTriggerRegistration | null = null;
+	if (!regs) return pick;
+	for (let i = regs.length - 1; i >= 0; i -= 1) {
+		const reg = regs[i]!;
+		if (!reg.element?.isConnected) continue;
+		if (reg.element === preferred) return reg;
+		pick ??= reg;
+	}
+	return pick;
 }
 
 /**
@@ -172,12 +201,12 @@ export class LightboxState {
 	/** Items created so far, outside reactivity (see registerItem). */
 	#countedItems = 0;
 	#registeredItems = $state(0);
+	#virtualSlides = $state(0);
 	#tablists = $state(0);
 	/** Caption registry, keyed by item index. */
 	readonly captions = new SvelteMap<number, LightboxCaptionContent>();
 
 	open = $derived.by(() => this.#props.open);
-	activeIndex = $derived.by(() => this.#props.value);
 	loop = $derived.by(() => this.#props.loop);
 	/** Resolved reading direction (behavior); `'ltr'` when omitted. */
 	dir = $derived.by<TextDirection>(() => this.#props.dir ?? 'ltr');
@@ -186,11 +215,78 @@ export class LightboxState {
 	viewTransition = $derived.by(() => this.#props.viewTransition !== false);
 	transitionPreset = $derived.by(() => this.#props.viewTransition);
 	morphTo = $derived.by(() => this.#props.morphTo);
-	/** Registered item count, or the `count` prop until items register. */
-	itemCount = $derived.by(() =>
-		this.#registeredItems > 0 ? this.#registeredItems : (this.#props.count ?? 0)
-	);
+	/** Root's `itemIds`: the full gallery `Lightbox.VirtualSlides` windows over. */
+	itemIds = $derived.by(() => this.#props.itemIds);
+	/**
+	 * Registered item count. `itemIds` answers instead until items register (a
+	 * server render), and always under `Lightbox.VirtualSlides`, which only
+	 * mounts a window of them.
+	 */
+	itemCount = $derived.by(() => {
+		const listed = this.#props.itemIds;
+		if (this.#virtualSlides > 0 && listed) return listed.length;
+		return this.#registeredItems > 0 ? this.#registeredItems : (listed?.length ?? 0);
+	});
 	hasTablist = $derived(this.#tablists > 0);
+
+	// ── The active item, by `itemId` ────────────────────────────────────────
+	// Parts work by position, so the id resolves to an index here: through the
+	// registered items, or `itemIds` for the ones that aren't mounted (a server
+	// render, the slides VirtualSlides hasn't mounted). The registry always wins.
+	readonly #itemIndexById = new Map<string, number>();
+	readonly #itemIdByIndex = new Map<number, string>();
+	/**
+	 * Bumped by every item and trigger registration. The registries are plain
+	 * Maps read at event time; whatever derives from them reads this first.
+	 */
+	#keyedVersion = $state(0);
+	#listedIndexById = $derived.by(() => {
+		const ids = this.#props.itemIds;
+		return ids ? new Map(ids.map((id, index) => [id, index])) : null;
+	});
+	/**
+	 * The last resolved position. `itemId` is kept once known, so the active
+	 * item is followed by identity when items are inserted before it. An id
+	 * that hasn't resolved yet (its item mounts later) keeps the index until
+	 * `registerItemId` catches up.
+	 */
+	#position = $state.raw<{ index: number; itemId: string | undefined }>({
+		index: 0,
+		itemId: undefined
+	});
+
+	activeIndex = $derived.by(() => {
+		const value = this.#props.value;
+		if (value !== undefined) {
+			const index = this.indexOfItemId(value);
+			if (index !== undefined) return index;
+		}
+		return this.#position.index;
+	});
+	/**
+	 * `itemId` of the active item, known without any Item mounted from `value`
+	 * or the last navigation. What server-rendered Triggers compare against,
+	 * since items register only in effects.
+	 */
+	activeItemId = $derived.by(() => {
+		const value = this.#props.value;
+		if (value !== undefined) return value;
+		const kept = this.#position.itemId;
+		if (kept !== undefined && this.indexOfItemId(kept) !== undefined) return kept;
+		return this.itemIdAt(this.#position.index) ?? kept;
+	});
+	/**
+	 * An open by `itemId` is waiting for its Item to register: `activeIndex` is
+	 * still the previous one. Items render as inactive and outside the preload
+	 * window until it resolves, so the stale index mounts no slide content.
+	 */
+	resolvingOpen = $state(false);
+	/**
+	 * Payload of the current open (Trigger `payload` / `handle.open(id, { payload })`).
+	 * Set in the opening event, so it commits in the same synchronous flush as
+	 * the hidden pre-mount and the items it describes exist before capture.
+	 */
+	payload = $state.raw<unknown>(undefined);
 
 	#prevIndex: number;
 	#direction: 'forward' | 'backward' = 'forward';
@@ -207,8 +303,13 @@ export class LightboxState {
 		return this.#direction;
 	});
 
-	/** The trigger that opened the viewer (`morphTo="origin"`, `aria-expanded`). */
+	/** Index of the item the viewer was opened at (`morphTo="origin"`). */
 	openingTriggerIndex = $state(0);
+	/**
+	 * The exact trigger element that opened the lightbox (the clicked one, or
+	 * the item's mounted trigger for `handle.open(itemId)`). `null` on opens
+	 * with no originating element.
+	 */
 	openingTriggerElement = $state.raw<HTMLElement | null>(null);
 	/**
 	 * True from the start of an open until it settles. `Lightbox.Item` holds
@@ -225,14 +326,21 @@ export class LightboxState {
 	// ── Engine registries (read at event time; nothing renders from them) ──
 	/** Set by Slides while a user scroll/fling is in flight. */
 	navigationLocked = false;
-	/** Index → trigger element (last-registered wins). */
-	readonly triggerElements = new Map<number, HTMLElement>();
+	// ── The trigger ↔ item join (Trigger / Item `itemId`) ───────────────────
+	// One Root can serve many galleries whose triggers all register at once
+	// (every image in a chat feed). Triggers register by `itemId`; `triggerAt`
+	// joins them to an item's index on read, so the morph engine, `closest`,
+	// placeholders, scroll-into-view and focus return only ever see the open
+	// gallery, and always a connected element.
+	readonly #keyedTriggers = new Map<string, LightboxHandleTriggerRegistration[]>();
+	/**
+	 * Triggers standing in for items they don't show (`overflowItemIds`): the
+	 * fallback when an item has no trigger of its own. They take the morph but
+	 * never lend their image as the item's placeholder — it's another photo.
+	 */
+	readonly #overflowTriggers = new Map<string, LightboxHandleTriggerRegistration[]>();
 	/** Trigger → its designated morph descendant. */
 	readonly triggerMorphElements = new WeakMap<HTMLElement, HTMLElement>();
-	/** Index → trigger `<img>`, the placeholder source for that item. */
-	readonly triggerImageElements = new Map<number, HTMLImageElement>();
-	/** Trigger `id` → its registration, for `handle.open(i, { triggerId })`. */
-	readonly triggerIds = new Map<string, TriggerIdEntry>();
 	openingTriggerImage: HTMLImageElement | null = null;
 	activeItemElement: HTMLElement | null = null;
 	/** Item → its designated morph descendant (`morph` → Media → image). */
@@ -253,19 +361,40 @@ export class LightboxState {
 	/** Bumped by every open/close; async steps of a superseded one bail. */
 	#closeGen = 0;
 	#closeFocusVisible: boolean | undefined;
+	/**
+	 * `itemId` the close landed on, for re-resolving return focus when its
+	 * trigger unmounted (or remounted as a new element) during the close.
+	 */
+	#closeFocusItemId: string | null = null;
 	#beforeOpenAbort: AbortController | null = null;
 	#scrollLockCleanup: (() => void) | null = null;
 	#selectionGuardCleanup: (() => void) | null = null;
 	/** Last open value setOpen took responsibility for (external-sync guard). */
 	#lastInternalOpen: boolean;
 	#morph: ViewTransitionMorph | null = null;
+	/** `itemId` an open is waiting on: resolved to an index when that item mounts. */
+	#pendingOpenItemId: string | null = null;
+	#pendingOpenSource: NavigationSource = 'trigger';
+	/**
+	 * `itemId` of the trigger that opened the lightbox, so a remount of that
+	 * row (virtualizer churn) re-adopts the new element as the origin.
+	 */
+	#openingItemId: string | null = null;
+	/** A `reveal` asked for while open: the next navigation, the close, or unmount supersedes it. */
+	#openRevealAbort: AbortController | null = null;
+	/** A close waiting on `reveal`: superseded by any newer open, and by unmount. */
+	#revealWait: AbortController | null = null;
 
 	constructor(props: LightboxStateProps, uid: string) {
 		this.#props = props;
 		this.baseId = `ramka-${uid}`;
-		this.#prevIndex = props.value;
+		const value = props.value;
+		const index = value === undefined ? undefined : this.indexOfItemId(value);
+		this.#position = { index: Math.max(0, index ?? 0), itemId: value };
+		this.#prevIndex = this.#position.index;
 		this.#lastInternalOpen = props.open;
 		this.mounted = props.open;
+		this.payload = props.defaultPayload;
 	}
 
 	// ── Lifecycle wiring (called once by Root) ──────────────────────────────
@@ -278,7 +407,11 @@ export class LightboxState {
 		// behind the in-flight close. Later opens and closes lock themselves.
 		$effect(() => {
 			if (untrack(() => this.mounted && !this.preparing)) this.#lockScroll();
-			return () => this.#unlockScroll();
+			return () => {
+				this.#unlockScroll();
+				this.#revealWait?.abort();
+				this.#revealWait = null;
+			};
 		});
 
 		// Sync `mounted` to externally-driven `open` changes (a bound value set
@@ -306,6 +439,17 @@ export class LightboxState {
 			);
 		});
 
+		// A `reveal` requested while open is superseded by the next navigation,
+		// the close, or unmount.
+		$effect(() => {
+			void this.open;
+			void this.activeIndex;
+			return () => {
+				this.#openRevealAbort?.abort();
+				this.#openRevealAbort = null;
+			};
+		});
+
 		// Scroll the close-morph trigger into view when the index changes while
 		// open (idle-debounced; never on the open edge).
 		let prev = { open: this.open, activeIndex: this.activeIndex };
@@ -323,10 +467,7 @@ export class LightboxState {
 			window.clearTimeout(timer);
 			timer = window.setTimeout(() => {
 				if (!prev.open || prev.activeIndex !== activeIndex) return;
-				const scroll = resolveScrollTriggerOption(this.#props.scrollTriggerIntoView, 'onChange');
-				if (!scroll) return;
-				const idx = this.#closeTriggerIndex();
-				scrollTriggerEl(this.triggerElements.get(idx), scroll);
+				this.#scrollTriggerForMoment('onChange');
 			}, 120);
 			return () => window.clearTimeout(timer);
 		});
@@ -336,12 +477,29 @@ export class LightboxState {
 			if (!this.viewTransition || !supportsViewTransitions() || isLowEndDevice()) return;
 			return scheduleWarmUp(prefetchMorphRuntime);
 		});
+
+		// `value` is only checked against the first items to mount; later
+		// galleries (a shared Root's next payload) legitimately don't contain it.
+		if (DEV) {
+			let checkedValue: string | undefined;
+			$effect(() => {
+				const requested = this.#props.value;
+				if (requested === undefined || this.#registeredItems === 0) return;
+				if (checkedValue === requested) return;
+				checkedValue = requested;
+				if (this.indexOfItemId(requested) !== undefined) return;
+				console.warn(
+					`[ramka] Lightbox.Root value "${requested}" ` +
+						'does not match the itemId of any mounted Lightbox.Item.'
+				);
+			});
+		}
 	}
 
 	// ── Registries ───────────────────────────────────────────────────────────
 
 	// Registration runs inside the parts' effects. `untrack` keeps those
-	// effects from depending on the counters they write (an update loop).
+	// effects from depending on the state they write (an update loop).
 
 	/**
 	 * Counts an Item while it is created; returns its unregistration. The
@@ -365,6 +523,15 @@ export class LightboxState {
 		untrack(() => (this.#registeredItems = this.#countedItems));
 	}
 
+	/**
+	 * A mounted `Lightbox.VirtualSlides` registers so `itemCount` comes from
+	 * `itemIds` instead of the mounted items. Returns the unregistration.
+	 */
+	registerVirtualSlides(): () => void {
+		untrack(() => (this.#virtualSlides += 1));
+		return () => untrack(() => (this.#virtualSlides -= 1));
+	}
+
 	registerTablist(): () => void {
 		untrack(() => (this.#tablists += 1));
 		return () => untrack(() => (this.#tablists = Math.max(0, this.#tablists - 1)));
@@ -378,6 +545,157 @@ export class LightboxState {
 			});
 	}
 
+	/** Viewer index of the item with this `itemId`: mounted, or listed in `itemIds`. */
+	indexOfItemId(itemId: string): number | undefined {
+		void this.#keyedVersion;
+		return this.#itemIndexById.get(itemId) ?? this.#listedIndexById?.get(itemId);
+	}
+
+	/** `itemId` of the item at this index: mounted, or listed in `itemIds`. */
+	itemIdAt(index: number): string | undefined {
+		void this.#keyedVersion;
+		return this.#itemIdByIndex.get(index) ?? this.#props.itemIds?.[index];
+	}
+
+	#notifyKeyed(): void {
+		untrack(() => (this.#keyedVersion += 1));
+	}
+
+	/**
+	 * Item `itemId` registry — the other half of the trigger join. Registered
+	 * from Item's effect, so during an open's pre-mount every item is known
+	 * before the flush returns, and a pending `itemId` open resolves to its
+	 * index (and re-renders at it) inside that same flush.
+	 */
+	registerItemId(itemId: string, index: number): () => void {
+		untrack(() => {
+			const prevIndex = this.#itemIndexById.get(itemId);
+			if (DEV && prevIndex !== undefined && prevIndex !== index) {
+				console.warn(
+					`[ramka] Two Lightbox.Items share itemId "${itemId}" (indexes ${prevIndex} and ${index}). ` +
+						'itemId must be unique within the gallery, or triggers cannot tell the items apart.'
+				);
+			}
+			// The id the viewer is on, before this registration changes what an
+			// index resolves to.
+			const followedId = this.#props.value ?? this.#position.itemId;
+			this.#itemIndexById.set(itemId, index);
+			this.#itemIdByIndex.set(index, itemId);
+			if (this.#pendingOpenItemId === itemId) {
+				this.#pendingOpenItemId = null;
+				this.#resolveOpenIndex(index);
+			} else if (
+				followedId === undefined ? index === this.#position.index : itemId === followedId
+			) {
+				// The active item mounted after Root rendered, or moved (items were
+				// inserted before it): stay on it.
+				if (this.#position.index !== index || this.#position.itemId !== itemId) {
+					this.#position = { index, itemId };
+				}
+			}
+			this.#notifyKeyed();
+		});
+		return () => {
+			if (this.#itemIndexById.get(itemId) === index) this.#itemIndexById.delete(itemId);
+			if (this.#itemIdByIndex.get(index) === itemId) this.#itemIdByIndex.delete(index);
+			this.#notifyKeyed();
+		};
+	}
+
+	#syncTrigger(reg: LightboxHandleTriggerRegistration): void {
+		// The opening trigger's row remounted while open (virtualizer churn):
+		// adopt the new element as the origin, so it keeps `aria-expanded`,
+		// wins duplicate picks, and receives return focus.
+		if (
+			untrack(() => this.open) &&
+			reg.element?.isConnected &&
+			reg.itemId === this.#openingItemId &&
+			!untrack(() => this.openingTriggerElement)?.isConnected
+		) {
+			untrack(() => (this.openingTriggerElement = reg.element));
+			this.openingTriggerImage = reg.image;
+		}
+		if (reg.element) {
+			if (reg.morphElement) this.triggerMorphElements.set(reg.element, reg.morphElement);
+			else this.triggerMorphElements.delete(reg.element);
+		}
+		const add = (map: Map<string, LightboxHandleTriggerRegistration[]>, itemId: string) => {
+			const regs = map.get(itemId);
+			if (!regs) map.set(itemId, [reg]);
+			else if (!regs.includes(reg)) regs.push(reg);
+		};
+		add(this.#keyedTriggers, reg.itemId);
+		reg.overflowItemIds?.forEach((itemId) => add(this.#overflowTriggers, itemId));
+		this.#notifyKeyed();
+	}
+
+	#unsyncTrigger(reg: LightboxHandleTriggerRegistration): void {
+		if (reg.element) this.triggerMorphElements.delete(reg.element);
+		const remove = (map: Map<string, LightboxHandleTriggerRegistration[]>, itemId: string) => {
+			const regs = map.get(itemId);
+			if (!regs) return;
+			const at = regs.indexOf(reg);
+			if (at >= 0) regs.splice(at, 1);
+			if (regs.length === 0) map.delete(itemId);
+		};
+		remove(this.#keyedTriggers, reg.itemId);
+		reg.overflowItemIds?.forEach((itemId) => remove(this.#overflowTriggers, itemId));
+		this.#notifyKeyed();
+	}
+
+	/** Triggers inside the Root tree without a `handle` register here. */
+	registerKeyedTrigger(reg: LightboxHandleTriggerRegistration): () => void {
+		this.#syncTrigger(reg);
+		return () => this.#unsyncTrigger(reg);
+	}
+
+	/** Re-sync a registration whose element / image / morph node changed. */
+	touchKeyedTrigger(reg: LightboxHandleTriggerRegistration): void {
+		this.#syncTrigger(reg);
+	}
+
+	/**
+	 * Connected trigger for an item: its own first (preferring the one that
+	 * opened the lightbox), then a "+N" stand-in.
+	 */
+	findTrigger(itemId: string): LightboxTriggerMatch | null {
+		void this.#keyedVersion;
+		const origin = this.openingTriggerElement;
+		const own = pickTriggerRegistration(this.#keyedTriggers.get(itemId), origin);
+		if (own?.element) return { element: own.element, image: own.image, standIn: false };
+		const standIn = pickTriggerRegistration(this.#overflowTriggers.get(itemId), origin);
+		return standIn?.element ? { element: standIn.element, image: null, standIn: true } : null;
+	}
+
+	/** The connected trigger of the open gallery's item at `index`, if any. */
+	triggerAt(index: number): LightboxTriggerMatch | null {
+		const itemId = this.itemIdAt(index);
+		return itemId === undefined ? null : this.findTrigger(itemId);
+	}
+
+	/** The index whose trigger a close would land on right now. */
+	resolveCloseTriggerIndex(): number {
+		void this.#keyedVersion;
+		return resolveTriggerIndex(
+			this.activeIndex,
+			this.morphTo,
+			this.openingTriggerIndex,
+			(index) => this.triggerAt(index) !== null,
+			Math.max(this.itemCount, this.#itemIdByIndex.size)
+		);
+	}
+
+	/** The connected trigger the close morph would land on right now, if any. */
+	resolveCloseTriggerElement(): HTMLElement | null {
+		return this.triggerAt(this.resolveCloseTriggerIndex())?.element ?? null;
+	}
+
+	/**
+	 * The same answer for Triggers' render state: every Trigger of the open
+	 * gallery asks on each change, so it is resolved once per change.
+	 */
+	#closeTriggerElement = $derived.by(() => (this.open ? this.resolveCloseTriggerElement() : null));
+
 	// ── Navigation ───────────────────────────────────────────────────────────
 
 	setActiveIndex(index: number, source: NavigationSource): void {
@@ -388,8 +706,18 @@ export class LightboxState {
 		) {
 			return;
 		}
-		this.#props.value = index;
-		this.#props.onValueChange?.(index, { source });
+		untrack(() => {
+			const itemId = this.itemIdAt(index);
+			const previousId = this.activeItemId;
+			if (this.#position.index !== index || this.#position.itemId !== itemId) {
+				this.#position = { index, itemId };
+			}
+			// Reported by identity: the same item at a new index is not a change.
+			if (itemId !== undefined && itemId !== previousId) {
+				this.#props.value = itemId;
+				this.#props.onValueChange?.(itemId, { index, source });
+			}
+		});
 	}
 
 	/**
@@ -415,110 +743,276 @@ export class LightboxState {
 		this.#slidesViewportListeners.forEach((listener) => listener());
 	}
 
-	/** Open from a trigger element (records the morph origin first). */
-	openFromTrigger(index: number, element: HTMLElement | null, image: HTMLImageElement | null) {
-		this.openingTriggerIndex = index;
-		this.openingTriggerElement = element;
-		this.openingTriggerImage = image;
-		this.setActiveIndex(index, 'trigger');
-		this.setOpen(true);
-	}
-
-	// ── Imperative handle (`createHandle`) ──────────────────────────────────
-
-	#handle: LightboxHandle | null = null;
+	// ── Opening by `itemId` (Trigger click, `handle.open`) ──────────────────
 
 	/**
-	 * `handle.open(index, { triggerId })`. Resolves the trigger (handle
-	 * registry first, then this Root's id map) so the morph, placeholder and
-	 * focus return use that element; without one, the trigger registered at
-	 * the index stands in.
+	 * Open at the item with `requestedItemId` (the current item when omitted).
+	 * `origin` is the clicked Trigger; without one the item's mounted trigger
+	 * stands in, so the morph, placeholder and focus return still have an
+	 * element.
 	 */
-	openImperatively(index?: number, options?: LightboxHandleOpenOptions): void {
-		let resolvedIndex = index;
-		let element: HTMLElement | null = null;
-		let image: HTMLImageElement | null = null;
+	performOpen(
+		requestedItemId?: string,
+		options?: LightboxHandleOpenOptions,
+		origin?: { element: HTMLElement | null; image: HTMLImageElement | null }
+	): void {
+		untrack(() => {
+			let element = origin?.element ?? null;
+			let image = origin?.image ?? null;
+			// `handle.open()` without an id reopens at the current item.
+			const itemId = requestedItemId ?? this.activeItemId;
+			let resolvedIndex = itemId === undefined ? this.activeIndex : undefined;
 
-		if (options?.triggerId) {
-			const reg =
-				(this.#handle ? getHandleTrigger(this.#handle, options.triggerId) : undefined) ??
-				this.triggerIds.get(options.triggerId);
-			if (reg) {
-				resolvedIndex = index ?? reg.index;
-				element = reg.element;
-				image = reg.image;
-			} else if (DEV) {
-				console.warn(`Lightbox open: no trigger registered with id "${options.triggerId}".`);
+			if (!element && itemId !== undefined) {
+				const found = this.findTrigger(itemId);
+				if (found) {
+					element = found.element;
+					image = found.image;
+				}
 			}
-		}
+			this.#openingItemId = itemId ?? null;
 
-		if (resolvedIndex !== undefined) {
-			this.openingTriggerIndex = resolvedIndex;
-			this.setActiveIndex(resolvedIndex, 'imperative');
-		}
-		if (element) {
-			this.openingTriggerElement = element;
-			this.openingTriggerImage = image;
-		} else if (resolvedIndex !== undefined) {
-			this.openingTriggerElement = this.triggerElements.get(resolvedIndex) ?? null;
-			this.openingTriggerImage = this.triggerImageElements.get(resolvedIndex) ?? null;
-		} else {
-			this.openingTriggerElement = null;
-			this.openingTriggerImage = null;
-		}
+			const nextPayload = options?.payload;
+			const payloadChanged = nextPayload !== undefined && !Object.is(nextPayload, this.payload);
+			if (nextPayload !== undefined) this.payload = nextPayload;
 
-		if (this.viewTransition) prefetchMorphRuntime();
-		this.setOpen(true);
+			// Reuse the mounted item's index when this payload's items are already
+			// in the tree; otherwise wait for the item to register during the
+			// pre-mount (see `registerItemId`). A new payload object can still
+			// describe already-mounted items, so the pending open also falls back
+			// to the item map once the mount has flushed (`#settlePendingOpen`).
+			this.#pendingOpenItemId = null;
+			this.resolvingOpen = false;
+			if (resolvedIndex === undefined && itemId !== undefined) {
+				const known = payloadChanged ? undefined : this.indexOfItemId(itemId);
+				if (known !== undefined) {
+					resolvedIndex = known;
+				} else {
+					this.#pendingOpenItemId = itemId;
+					// Not mounted at all: the pre-mount renders at a stale index, so
+					// keep it to empty slides until the item registers.
+					if (!this.#itemIndexById.has(itemId)) this.resolvingOpen = true;
+				}
+			}
+
+			const source: NavigationSource = origin ? 'trigger' : 'imperative';
+			this.#pendingOpenSource = source;
+			if (resolvedIndex !== undefined) {
+				this.openingTriggerIndex = resolvedIndex;
+				this.setActiveIndex(resolvedIndex, source);
+			}
+
+			if (element) {
+				this.openingTriggerElement = element;
+				this.openingTriggerImage = image;
+			} else if (resolvedIndex !== undefined) {
+				const found = this.triggerAt(resolvedIndex);
+				this.openingTriggerElement = found?.element ?? null;
+				this.openingTriggerImage = found?.image ?? null;
+			} else {
+				this.openingTriggerElement = null;
+				this.openingTriggerImage = null;
+			}
+
+			if (this.viewTransition) prefetchMorphRuntime();
+			prefetchZoomRuntime();
+			this.setOpen(true);
+		});
+	}
+
+	/** `handle.goTo(itemId)`. */
+	goTo(itemId: string): void {
+		const index = untrack(() => this.indexOfItemId(itemId));
+		if (index !== undefined) {
+			this.setActiveIndex(index, 'imperative');
+		} else if (DEV) {
+			console.warn(`[ramka] goTo: no mounted Lightbox.Item has itemId "${itemId}".`);
+		}
+	}
+
+	#resolveOpenIndex(index: number): void {
+		this.openingTriggerIndex = index;
+		// Another gallery's item can sit at the active index: same index, new item.
+		if (this.activeIndex !== index || this.activeItemId !== this.itemIdAt(index)) {
+			this.setActiveIndex(index, this.#pendingOpenSource);
+		}
+		this.resolvingOpen = false;
 	}
 
 	/**
-	 * Bind this Root as `handle`'s host. Registrations from Triggers using the
-	 * handle (detached or not) are mirrored into this Root's registries.
-	 * Returns the unbind.
+	 * A pending `itemId` open once the viewer's mount has flushed. Items that
+	 * were already mounted (a reopen during the close fade, a new payload
+	 * object describing the same images) never re-register, so resolve from
+	 * the item map; if it has no match the item isn't there: stop waiting, so a
+	 * later item can't take over the index.
 	 */
-	bindHandle(handle: LightboxHandle): () => void {
+	#settlePendingOpen(): void {
+		untrack(() => {
+			const pending = this.#pendingOpenItemId;
+			if (pending !== null && this.mounted) {
+				this.#pendingOpenItemId = null;
+				const index = this.indexOfItemId(pending);
+				if (index !== undefined) {
+					this.#resolveOpenIndex(index);
+				} else if (DEV) {
+					console.warn(
+						`[ramka] Lightbox opened for itemId "${pending}", but no mounted ` +
+							'Lightbox.Item has that itemId. Render an Item with the same itemId for the payload you open.'
+					);
+				}
+			}
+			if (this.resolvingOpen && this.#pendingOpenItemId === null) this.resolvingOpen = false;
+		});
+	}
+
+	/**
+	 * The Root, as its Triggers see it. Triggers inside the Root read it from
+	 * context; detached ones reach the same object through a bound handle.
+	 */
+	readonly host: LightboxHandleHost = this.#createHost();
+
+	#createHost(): LightboxHandleHost {
 		const state = this;
-		this.#handle = handle;
-		const unbind = bindLightboxHandle(handle, {
-			open: (index, options) => state.openImperatively(index, options),
+		return {
+			open: (itemId, options) => state.performOpen(itemId, options),
+			openFromTrigger: (reg, payload) =>
+				state.performOpen(reg.itemId, { payload }, { element: reg.element, image: reg.image }),
 			close: () => state.setOpen(false),
-			goTo: (index) => state.setActiveIndex(index, 'imperative'),
+			goTo: (itemId) => state.goTo(itemId),
 			get isOpen() {
 				return state.open;
+			},
+			get viewTransition() {
+				return state.viewTransition;
 			},
 			get activeIndex() {
 				return state.activeIndex;
 			},
-			syncTrigger(reg) {
-				const { id, index, element, image, morphElement } = reg;
-				state.triggerIds.set(id, { id, index, element, image });
-				if (element) {
-					state.triggerElements.set(index, element);
-					if (morphElement) state.triggerMorphElements.set(element, morphElement);
-					else state.triggerMorphElements.delete(element);
-				}
-				if (image) state.triggerImageElements.set(index, image);
+			get activeItemId() {
+				return state.activeItemId;
 			},
-			unsyncTrigger(reg) {
-				if (state.triggerIds.get(reg.id)?.element === reg.element) state.triggerIds.delete(reg.id);
-				if (reg.element && state.triggerElements.get(reg.index) === reg.element) {
-					state.triggerElements.delete(reg.index);
-					state.triggerMorphElements.delete(reg.element);
-				}
-				if (reg.image && state.triggerImageElements.get(reg.index) === reg.image) {
-					state.triggerImageElements.delete(reg.index);
-				}
-			}
-		});
-		return () => {
-			unbind();
-			if (this.#handle === handle) this.#handle = null;
+			get morphTo() {
+				return state.morphTo;
+			},
+			getItemIndex: (itemId) => state.indexOfItemId(itemId) ?? -1,
+			get openingElement() {
+				return state.openingTriggerElement;
+			},
+			get morphTargetElement() {
+				return state.#closeTriggerElement;
+			},
+			get contentId() {
+				return `${state.baseId}-content`;
+			},
+			syncTrigger: (reg) => state.#syncTrigger(reg),
+			unsyncTrigger: (reg) => state.#unsyncTrigger(reg)
 		};
+	}
+
+	/**
+	 * Bind this Root as `handle`'s host, so Triggers using the handle (detached
+	 * or not) register with this Root. Returns the unbind.
+	 */
+	bindHandle(handle: AnyLightboxHandle): () => void {
+		return bindLightboxHandle(handle, this.host);
+	}
+
+	// ── `scrollTriggerIntoView` ──────────────────────────────────────────────
+
+	/**
+	 * Ask the consumer to remount the active item's trigger. `null` when
+	 * nothing was requested (the active item has no itemId, or `reveal`
+	 * returned `false`); otherwise what `reveal` returned.
+	 */
+	#requestReveal(
+		reveal: ScrollTriggerReveal,
+		reason: ScrollTriggerMoment,
+		signal: AbortSignal
+	): { wait: Promise<unknown> | null } | null {
+		const index = this.activeIndex;
+		const itemId = this.itemIdAt(index);
+		if (itemId === undefined) return null;
+		const result = reveal({ itemId, index, payload: this.payload, reason, signal });
+		if (result === false) return null;
+		return { wait: result && typeof result.then === 'function' ? result : null };
+	}
+
+	/**
+	 * `scrollTriggerIntoView` while open: scroll the close target into view, or
+	 * ask the moment's `reveal` to bring it back when it isn't mounted.
+	 */
+	#scrollTriggerForMoment(moment: 'onChange' | 'onOpenComplete'): void {
+		untrack(() => {
+			const scroll = resolveScrollTriggerOption(this.#props.scrollTriggerIntoView, moment);
+			if (!scroll) return;
+			const el = this.resolveCloseTriggerElement();
+			if (el) {
+				scrollTriggerEl(el, scroll);
+				return;
+			}
+			if (!scroll.reveal) return;
+			this.#openRevealAbort?.abort();
+			const controller = new AbortController();
+			this.#openRevealAbort = controller;
+			this.#requestReveal(scroll.reveal, moment, controller.signal);
+		});
 	}
 
 	// ── Open / close ─────────────────────────────────────────────────────────
 
+	#willUseViewTransition(): boolean {
+		return this.viewTransition && supportsViewTransitions() && !isLowEndDevice();
+	}
+
+	/**
+	 * Open or close. A close whose trigger isn't mounted first asks the
+	 * `onClose` option's `reveal` for it, and a morphing close waits for the
+	 * revealed trigger to hold still. Repeat closes while waiting join that wait.
+	 */
 	setOpen(nextOpen: boolean, options?: LightboxCloseOptions): void {
+		untrack(() => {
+			if (!nextOpen && this.#revealWait) return;
+			this.#revealWait?.abort();
+			this.#revealWait = null;
+			if (nextOpen || !this.open || this.resolveCloseTriggerElement()) {
+				this.#setOpenNow(nextOpen, options);
+				return;
+			}
+			const controller = new AbortController();
+			const reveal = resolveScrollTriggerOption(
+				this.#props.scrollTriggerIntoView,
+				'onClose'
+			)?.reveal;
+			const request = reveal ? this.#requestReveal(reveal, 'onClose', controller.signal) : null;
+			// Only the morph needs the trigger on screen this instant; the fade
+			// path just reveals it, and focus return finds it once it mounts.
+			if (!request || !this.#willUseViewTransition()) {
+				this.#setOpenNow(false, options);
+				return;
+			}
+			this.#revealWait = controller;
+			const finish = () => {
+				if (controller.signal.aborted) return;
+				this.#revealWait = null;
+				this.#setOpenNow(false, options);
+			};
+			// The morph needs its runtime anyway; a failed load just closes.
+			const wait = () =>
+				loadMorphRuntime().then(
+					(runtime) =>
+						runtime.waitForStableTrigger(
+							() => this.resolveCloseTriggerElement(),
+							controller.signal,
+							finish
+						),
+					finish
+				);
+			if (request.wait) request.wait.then(wait, wait);
+			else void wait();
+		});
+	}
+
+	#setOpenNow(nextOpen: boolean, options?: LightboxCloseOptions): void {
 		this.#closeGen += 1;
 		this.#closeFocusVisible = nextOpen ? undefined : options?.focusVisible;
 		this.#beforeOpenAbort?.abort();
@@ -527,16 +1021,21 @@ export class LightboxState {
 
 		if (nextOpen) {
 			this.openTransitionPending = true;
+			this.#closeFocusItemId = null;
 			// Request Zoom with the open rather than waiting for Zoom to mount,
 			// so gestures are live as early as the network allows.
 			prefetchZoomRuntime();
 		} else {
 			this.#settleOpenTransition();
 			this.#notifyBeforeClose();
+			this.#closeFocusItemId = this.itemIdAt(this.resolveCloseTriggerIndex()) ?? null;
+			// An open still waiting for its item (its mount never happened) ends
+			// here, so it can't resolve into a later, unrelated open.
+			this.#pendingOpenItemId = null;
+			this.resolvingOpen = false;
 		}
 
-		const useVT = this.viewTransition && supportsViewTransitions() && !isLowEndDevice();
-		if (!useVT) {
+		if (!this.#willUseViewTransition()) {
 			this.#runWithoutViewTransition(nextOpen);
 			return;
 		}
@@ -572,21 +1071,17 @@ export class LightboxState {
 		this.#props.onOpenChange?.(open);
 	}
 
-	#closeTriggerIndex(): number {
-		return resolveTriggerIndex(
-			this.activeIndex,
-			this.morphTo,
-			this.openingTriggerIndex,
-			this.triggerElements
-		);
-	}
-
 	#runWithoutViewTransition(nextOpen: boolean) {
 		const gen = this.#closeGen;
 		if (nextOpen) {
 			this.mounted = true;
 			this.#lockScroll();
 			this.#setOpenValue(true);
+			// The mount flushes after this task; a pending `itemId` open that no
+			// registration resolved settles once it has.
+			void tick().then(() => {
+				if (this.#closeGen === gen) this.#settlePendingOpen();
+			});
 			// Wait a frame for the enter animation to register, then settle.
 			requestAnimationFrame(() => {
 				if (this.#closeGen !== gen) return;
@@ -594,13 +1089,7 @@ export class LightboxState {
 					this.dialogElement,
 					() => this.#closeGen === gen,
 					() => {
-						const scroll = resolveScrollTriggerOption(
-							this.#props.scrollTriggerIntoView,
-							'onOpenComplete'
-						);
-						if (scroll) {
-							scrollTriggerEl(this.triggerElements.get(this.#closeTriggerIndex()), scroll);
-						}
+						this.#scrollTriggerForMoment('onOpenComplete');
 						this.#settleOpenTransition();
 						this.#props.onOpenChangeComplete?.(true);
 					}
@@ -608,10 +1097,9 @@ export class LightboxState {
 			});
 			return;
 		}
-		const closeIdx = this.#closeTriggerIndex();
+		const closeTrigger = this.triggerAt(this.resolveCloseTriggerIndex())?.element;
 		const closeScroll = resolveScrollTriggerOption(this.#props.scrollTriggerIntoView, 'onClose');
-		const focusTarget = this.triggerElements.get(closeIdx);
-		if (closeScroll) scrollTriggerEl(focusTarget, closeScroll);
+		if (closeScroll) scrollTriggerEl(closeTrigger, closeScroll);
 		this.#setOpenValue(false);
 		// Keep the tree mounted until the consumer's exit transition finishes.
 		runAfterAnimations(
@@ -620,7 +1108,7 @@ export class LightboxState {
 			() => {
 				this.mounted = false;
 				this.#unlockScroll();
-				requestAnimationFrame(() => this.#focusReturnTarget(focusTarget));
+				requestAnimationFrame(() => this.#focusReturnTarget(closeTrigger));
 				this.#props.onOpenChangeComplete?.(false);
 			}
 		);
@@ -631,9 +1119,6 @@ export class LightboxState {
 		// Getters close over `state`, so the engine always reads current values.
 		const state = this;
 		return {
-			get morphTo() {
-				return state.morphTo;
-			},
 			get scrollTriggerIntoView() {
 				return state.#props.scrollTriggerIntoView;
 			},
@@ -651,7 +1136,8 @@ export class LightboxState {
 			set beforeOpenAbort(controller) {
 				state.#beforeOpenAbort = controller;
 			},
-			triggerElements: state.triggerElements,
+			triggerAt: (index) => state.triggerAt(index),
+			resolveCloseTriggerIndex: () => state.resolveCloseTriggerIndex(),
 			triggerMorphElements: state.triggerMorphElements,
 			itemMorphElements: state.itemMorphElements,
 			get activeItemElement() {
@@ -666,9 +1152,6 @@ export class LightboxState {
 			get openingTriggerElement() {
 				return state.openingTriggerElement;
 			},
-			get activeIndex() {
-				return state.activeIndex;
-			},
 			get transitionPreset() {
 				return state.transitionPreset;
 			},
@@ -677,9 +1160,13 @@ export class LightboxState {
 			},
 			// VT open is split: mount hidden before startViewTransition (heavy
 			// work off the render-suppressed path), reveal inside the callback.
+			// The mount is flushed here so a pending `itemId` open that no
+			// registration resolved settles before the engine reads the item.
 			commitPrepare: () => {
 				state.mounted = true;
 				state.preparing = true;
+				flushSync();
+				state.#settlePendingOpen();
 			},
 			commitReveal: () => {
 				state.preparing = false;
@@ -701,6 +1188,7 @@ export class LightboxState {
 				if (isAndroidBlinkSnapshotRoot()) state.preparing = true;
 				else state.mounted = false;
 			},
+			scrollTriggerOnOpenComplete: () => state.#scrollTriggerForMoment('onOpenComplete'),
 			onOpenComplete: () => {
 				state.#applySelectionGuard();
 				state.#settleOpenTransition();
@@ -737,7 +1225,29 @@ export class LightboxState {
 		});
 	}
 
-	#focusReturnTarget(el: HTMLElement | null | undefined) {
+	/**
+	 * Restore focus to the close target, honoring the pending focus-visible
+	 * hint. When that trigger unmounted (or remounted as a new element) during
+	 * the close, the item's current trigger takes it, then the opening one.
+	 */
+	#focusReturnTarget(target: HTMLElement | null | undefined) {
+		let el = target?.isConnected ? target : null;
+		const closeItemId = this.#closeFocusItemId;
+		const origin = untrack(() => this.openingTriggerElement);
+		if (!el && closeItemId !== null) {
+			el =
+				(
+					pickTriggerRegistration(this.#keyedTriggers.get(closeItemId), origin) ??
+					pickTriggerRegistration(this.#overflowTriggers.get(closeItemId), origin)
+				)?.element ?? null;
+		}
+		if (!el && origin?.isConnected) el = origin;
+		this.#closeFocusItemId = null;
+		// Don't pin a row the virtualizer already removed until the next open.
+		if (!origin?.isConnected) {
+			this.openingTriggerElement = null;
+			this.openingTriggerImage = null;
+		}
 		const focusVisible = this.#closeFocusVisible;
 		this.#closeFocusVisible = undefined;
 		if (!el) return;
@@ -812,4 +1322,23 @@ export function getLightboxContext(): LightboxState {
 /** The enclosing Root's state, or `undefined` (a detached Trigger with a handle). */
 export function getOptionalLightboxContext(): LightboxState | undefined {
 	return hasContext() ? getContext() : undefined;
+}
+
+/**
+ * Payload of the current open (the opening Trigger's `payload`, or
+ * `handle.open(itemId, { payload })`), for viewer parts rendered inside a
+ * `Lightbox.Root` that serves many galleries. `current` is reactive and
+ * changes only when an open brings a new payload — never on navigation, zoom
+ * or close.
+ */
+export function getLightboxPayload<Payload = unknown>(): { readonly current: Payload | undefined } {
+	if (!hasContext()) {
+		throw new Error('getLightboxPayload must be used within a Lightbox.Root');
+	}
+	const state = getContext();
+	return {
+		get current() {
+			return state.payload as Payload | undefined;
+		}
+	};
 }

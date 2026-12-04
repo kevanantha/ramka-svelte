@@ -34,8 +34,8 @@
 		itemCount?: number;
 		defaultOpen?: boolean;
 		open?: boolean;
-		defaultValue?: number;
-		value?: number;
+		defaultValue?: string;
+		value?: string;
 		loop?: boolean;
 		preload?: number;
 		viewTransition?: boolean;
@@ -44,7 +44,7 @@
 		withCaptions?: boolean;
 		onOpenChange?: (open: boolean) => void;
 		onOpenChangeComplete?: (open: boolean) => void;
-		onValueChange?: (value: number, metadata: { source: NavigationSource }) => void;
+		onValueChange?: (value: string, details: { index: number; source: NavigationSource }) => void;
 		renderPropItems?: boolean;
 	} = $props();
 
@@ -52,7 +52,7 @@
 	// svelte-ignore state_referenced_locally
 	let localOpen = $state(defaultOpen);
 	// svelte-ignore state_referenced_locally
-	let localValue = $state(defaultValue ?? 0);
+	let localValue = $state(defaultValue);
 </script>
 
 <Lightbox.Root
@@ -66,7 +66,7 @@
 	{onValueChange}
 >
 	{#each { length: itemCount }, i (i)}
-		<Lightbox.Trigger index={i} data-testid="trigger-{i}">Trigger {i}</Lightbox.Trigger>
+		<Lightbox.Trigger itemId={String(i)} data-testid="trigger-{i}">Trigger {i}</Lightbox.Trigger>
 	{/each}
 
 	<Lightbox.Portal>
@@ -77,6 +77,7 @@
 				{#snippet children(i)}
 					<Lightbox.Item
 						index={i}
+						itemId={String(i)}
 						data-testid="item-{i}"
 						caption={withCaptions ? `Caption ${i}` : undefined}
 					>

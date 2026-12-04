@@ -6,55 +6,78 @@
  *
  * The original keeps a version counter and a listener set so detached
  * Triggers can `useSyncExternalStore` the Root's state. Here the bound host is
- * `$state`, and its `open` / `activeIndex` are live reads of the Root's
- * reactive state, so a detached Trigger (or any markup reading
- * `handle.isOpen`) just re-renders when they change.
+ * `$state`, and what it exposes are live reads of the Root's reactive state,
+ * so a detached Trigger (or any markup reading `handle.isOpen`) just
+ * re-renders when they change.
  */
 import { DEV } from 'esm-env';
 
-export interface LightboxHandleOpenOptions {
+export interface LightboxHandleOpenOptions<Payload = unknown> {
 	/**
-	 * ID of a `Lightbox.Trigger` registered with this handle (Trigger `id` +
-	 * `handle`). Associates the open with that trigger for morph, placeholder,
-	 * and focus return — including when several triggers share one index.
+	 * Data for this open, read in the viewer with `getLightboxPayload()`.
+	 * Committed in the same synchronous pre-mount as the viewer, so the items
+	 * it describes exist before the morph captures anything. Omit to keep the
+	 * current payload.
 	 */
-	triggerId?: string;
+	payload?: Payload;
 }
 
-export interface LightboxHandle {
+export interface LightboxHandle<Payload = unknown> {
 	/**
-	 * Open the lightbox. Optional `index` sets the active item. Pass
-	 * `options.triggerId` to associate the open with a registered Trigger so
-	 * view-transition morph / placeholders can use that element.
+	 * Open the lightbox at the `Lightbox.Item` with this `itemId` (or at the
+	 * current item when omitted). The item's position is resolved once the
+	 * payload's items mount, and the open morphs from that item's mounted
+	 * Trigger, if any.
 	 *
 	 * Call from an event handler or effect, not while rendering.
 	 */
-	open: (index?: number, options?: LightboxHandleOpenOptions) => void;
+	open: (itemId?: string, options?: LightboxHandleOpenOptions<Payload>) => void;
 	/** Close the lightbox. */
 	close: () => void;
-	/** Navigate to an index (source: `imperative`). Does not open. */
-	goTo: (index: number) => void;
+	/** Navigate to the mounted `Lightbox.Item` with this `itemId` (source: `imperative`). Does not open. */
+	goTo: (itemId: string) => void;
 	/** Whether the bound Root is currently open. Reactive. */
 	readonly isOpen: boolean;
 }
 
-/** Trigger snapshot registered with a handle (may live outside Root). */
+/** Trigger snapshot registered with a Root (directly, or through a handle). */
 export interface LightboxHandleTriggerRegistration {
 	id: string;
-	index: number;
+	/** The item this trigger opens; resolves to a position through Root's items. */
+	itemId: string;
+	/** Items this trigger stands in for without opening them (Trigger `overflowItemIds`). */
+	overflowItemIds?: readonly string[];
 	element: HTMLElement | null;
 	image: HTMLImageElement | null;
 	morphElement: HTMLElement | null;
 }
 
-/** Bound Root host — set while a Root with this handle is mounted. */
+/**
+ * A Root, as its Triggers see it: the same object for Triggers inside the
+ * Root and for detached ones reaching it through a handle. Every read is a
+ * live read of the Root's reactive state.
+ */
 export interface LightboxHandleHost {
-	open: (index?: number, options?: LightboxHandleOpenOptions) => void;
+	open: (itemId?: string, options?: LightboxHandleOpenOptions) => void;
+	/** Open from a Trigger's registration (its element is the morph origin). */
+	openFromTrigger: (reg: LightboxHandleTriggerRegistration, payload: unknown) => void;
 	close: () => void;
-	goTo: (index: number) => void;
-	/** Live reads of the Root's reactive state. */
+	goTo: (itemId: string) => void;
 	readonly isOpen: boolean;
+	/** Whether the view-transition morph is enabled (drives trigger warm-up). */
+	readonly viewTransition: boolean;
 	readonly activeIndex: number;
+	/** `itemId` of the active item, as known without any Item mounted (server render). */
+	readonly activeItemId: string | undefined;
+	readonly morphTo: 'active' | 'origin' | 'closest';
+	/** Viewer index of the item with this `itemId`, or -1. */
+	getItemIndex: (itemId: string) => number;
+	/** Trigger element that opened the lightbox, if any. */
+	readonly openingElement: HTMLElement | null;
+	/** Trigger element the close morph will land on right now, if any. */
+	readonly morphTargetElement: HTMLElement | null;
+	/** DOM id of the dialog, for `aria-controls`. */
+	readonly contentId: string;
 	syncTrigger: (reg: LightboxHandleTriggerRegistration) => void;
 	unsyncTrigger: (reg: LightboxHandleTriggerRegistration) => void;
 }
@@ -64,9 +87,12 @@ class HandleState {
 	readonly triggers = new Map<string, LightboxHandleTriggerRegistration>();
 }
 
-const handleStates = new WeakMap<LightboxHandle, HandleState>();
+/** A handle of any payload type: the registry below never reads the payload. */
+export type AnyLightboxHandle = LightboxHandle<any>;
 
-function getHandleState(handle: LightboxHandle): HandleState {
+const handleStates = new WeakMap<AnyLightboxHandle, HandleState>();
+
+function getHandleState(handle: AnyLightboxHandle): HandleState {
 	const state = handleStates.get(handle);
 	if (!state) throw new Error('Invalid Lightbox handle');
 	return state;
@@ -84,28 +110,46 @@ function warnUnbound(method: string) {
  * Creates a new handle to control a Lightbox imperatively and to associate
  * detached Triggers with a Root.
  *
+ * Pass a `Payload` type when one Root serves many galleries (a chat feed, a
+ * search grid): each Trigger carries the payload for the gallery it opens,
+ * and the viewer reads it with `getLightboxPayload()`.
+ *
  * @example
  * const lightbox = Lightbox.createHandle();
  *
- * <Lightbox.Trigger handle={lightbox} id="hero" index={0}>…</Lightbox.Trigger>
+ * <Lightbox.Trigger handle={lightbox} itemId="hero">…</Lightbox.Trigger>
  * <Lightbox.Root handle={lightbox}>…</Lightbox.Root>
  *
- * lightbox.open(0, { triggerId: 'hero' });
+ * lightbox.open('hero');
+ *
+ * @example
+ * const viewer = Lightbox.createHandle<Message>();
+ *
+ * <Lightbox.Trigger handle={viewer} itemId={photo.id} payload={message}>…</Lightbox.Trigger>
+ * <Lightbox.Root handle={viewer}>
+ *   <Viewer />
+ * </Lightbox.Root>
+ *
+ * // Viewer.svelte
+ * const message = getLightboxPayload<Message>();
+ * {#each message.current?.images ?? [] as photo, i (photo.id)}
+ *   <Lightbox.Item itemId={photo.id} index={i}>…</Lightbox.Item>
+ * {/each}
  */
-export function createHandle(): LightboxHandle {
+export function createHandle<Payload = unknown>(): LightboxHandle<Payload> {
 	const state = new HandleState();
-	const handle: LightboxHandle = {
-		open(index, options) {
+	const handle: LightboxHandle<Payload> = {
+		open(itemId, options) {
 			if (!state.host) return warnUnbound('open');
-			state.host.open(index, options);
+			state.host.open(itemId, options);
 		},
 		close() {
 			if (!state.host) return warnUnbound('close');
 			state.host.close();
 		},
-		goTo(index) {
+		goTo(itemId) {
 			if (!state.host) return warnUnbound('goTo');
-			state.host.goTo(index);
+			state.host.goTo(itemId);
 		},
 		get isOpen() {
 			return state.host?.isOpen ?? false;
@@ -116,7 +160,10 @@ export function createHandle(): LightboxHandle {
 }
 
 /** @internal Bind a mounted Root as the host for this handle. Returns the unbind. */
-export function bindLightboxHandle(handle: LightboxHandle, host: LightboxHandleHost): () => void {
+export function bindLightboxHandle(
+	handle: AnyLightboxHandle,
+	host: LightboxHandleHost
+): () => void {
 	const state = getHandleState(handle);
 	if (DEV && state.host && state.host !== host) {
 		console.warn('Lightbox handle is already bound to another Root.');
@@ -129,7 +176,7 @@ export function bindLightboxHandle(handle: LightboxHandle, host: LightboxHandleH
 }
 
 /** @internal The bound Root host (reactive), or `null` while none is mounted. */
-export function getLightboxHandleHost(handle: LightboxHandle): LightboxHandleHost | null {
+export function getLightboxHandleHost(handle: AnyLightboxHandle): LightboxHandleHost | null {
 	return getHandleState(handle).host;
 }
 
@@ -139,7 +186,7 @@ export function getLightboxHandleHost(handle: LightboxHandle): LightboxHandleHos
  * `touchHandleTrigger` after mutating its element/image/morph fields.
  */
 export function registerHandleTrigger(
-	handle: LightboxHandle,
+	handle: AnyLightboxHandle,
 	reg: LightboxHandleTriggerRegistration
 ): () => void {
 	const state = getHandleState(handle);
@@ -156,18 +203,10 @@ export function registerHandleTrigger(
 
 /** @internal Re-sync a mutated registration object to the bound Root. */
 export function touchHandleTrigger(
-	handle: LightboxHandle,
+	handle: AnyLightboxHandle,
 	reg: LightboxHandleTriggerRegistration
 ): void {
 	const state = getHandleState(handle);
 	if (state.triggers.get(reg.id) !== reg) return;
 	state.host?.syncTrigger(reg);
-}
-
-/** @internal */
-export function getHandleTrigger(
-	handle: LightboxHandle,
-	id: string
-): LightboxHandleTriggerRegistration | undefined {
-	return getHandleState(handle).triggers.get(id);
 }

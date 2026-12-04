@@ -4,7 +4,7 @@
  *   import * as Lightbox from 'ramka-svelte/lightbox';
  *
  *   <Lightbox.Root>
- *     <Lightbox.Trigger index={0}>…</Lightbox.Trigger>
+ *     <Lightbox.Trigger itemId="photo-1">…</Lightbox.Trigger>
  *     <Lightbox.Portal>
  *       <Lightbox.Backdrop />
  *       <Lightbox.Content aria-label="Photo viewer">…</Lightbox.Content>
@@ -44,6 +44,7 @@ export { default as CSPProvider } from './LightboxCSPProvider.svelte';
 export type { LightboxRootProps } from './LightboxRoot.svelte';
 export type {
 	LightboxTriggerProps,
+	LightboxTriggerAllProps,
 	LightboxTriggerRenderState,
 	LightboxCrossfade
 } from './LightboxTrigger.svelte';
@@ -87,7 +88,14 @@ export type {
 } from './lightbox-state.svelte';
 export type { LightboxViewTransitionPreset } from './vt-timing';
 export type { TextDirection } from './lightbox-direction';
-export type { ScrollTriggerIntoView } from './scroll-trigger';
+export type {
+	ScrollTriggerIntoView,
+	ScrollTriggerIntoView as LightboxScrollTriggerIntoView,
+	ScrollTriggerOption as LightboxScrollTriggerOption,
+	ScrollTriggerMoment as LightboxScrollTriggerMoment,
+	ScrollTriggerReveal as LightboxScrollTriggerReveal,
+	ScrollTriggerRevealDetails as LightboxScrollTriggerRevealDetails
+} from './scroll-trigger';
 
 export {
 	LightboxTriggerDataAttributes,

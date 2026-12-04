@@ -7,3 +7,4 @@
 export { createViewTransitionMorph } from './view-transition-morph';
 export type { MorphHost, ViewTransitionMorph } from './view-transition-morph';
 export { ensureVtStructuralStyles } from './vt-structural-styles';
+export { waitForStableTrigger } from './reveal-wait';
