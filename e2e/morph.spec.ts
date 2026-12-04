@@ -42,10 +42,7 @@ test.describe('open and close morph', () => {
     // transition capture the wrong element, which stays invisible until someone
     // opens the lightbox twice. Scoped to the library's own group: this page
     // also names its toolbar and grid, and those are the app's to keep.
-    // `:not(html)`: since ramka 5e48dd6 the root keeps the inert
-    // `--lightbox-morph-radius-*` pair inline on purpose (see the leak check in
-    // morph.spec.ts), which a bare `[style*=...]` also matches.
-    await expect(page.locator(':not(html)[style*="lightbox-morph"]')).toHaveCount(0);
+    await expect(page.locator('[style*="lightbox-morph"]')).toHaveCount(0);
 
     // Scroll lock, held only while open.
     await expect(page.locator('html')).toHaveAttribute('style', /overflow:\s*hidden/);
@@ -107,19 +104,10 @@ test.describe('open and close morph', () => {
     // The morph publishes its geometry, radius and timing as custom properties
     // on <html> and clears them on settle. A leaked one is silent until the next
     // transition reads a stale start radius or duration from it.
-    //
-    // Except the trigger/item radius pair, which ramka 5e48dd6 deliberately
-    // keeps: every consumer is gated behind the root attributes cleared above,
-    // so the values are inert, and removing an inherited custom property on
-    // <html> costs WebKit a whole-document restyle. The next morph rewrites
-    // them (or writes '0px'), so no stale radius can reach it.
-    const INERT = ['--lightbox-morph-radius-trigger', '--lightbox-morph-radius-item'];
-    const leaked = await page.evaluate((inert) =>
+    const leaked = await page.evaluate(() =>
       [...document.documentElement.style].filter(
-        (p) =>
-          (p.startsWith('--lightbox-morph') || p.startsWith('--lightbox-vt')) && !inert.includes(p),
+        (p) => p.startsWith('--lightbox-morph') || p.startsWith('--lightbox-vt'),
       ),
-      INERT,
     );
     expect(leaked).toEqual([]);
 

@@ -52,10 +52,7 @@ test.describe('mobile morph', () => {
     const content = page.locator('[data-ramka-content]');
     await expect(content).toHaveAttribute('data-open', '');
     await expect(content).toHaveAttribute('aria-modal', 'true');
-    // `:not(html)`: since ramka 5e48dd6 the root keeps the inert
-    // `--lightbox-morph-radius-*` pair inline on purpose (see the leak check in
-    // morph.spec.ts), which a bare `[style*=...]` also matches.
-    await expect(page.locator(':not(html)[style*="lightbox-morph"]')).toHaveCount(0);
+    await expect(page.locator('[style*="lightbox-morph"]')).toHaveCount(0);
   });
 
   test('takes the composited path its platform is meant to take', async ({ page, browserName }) => {

@@ -89,16 +89,6 @@ pages. What changed:
   a demo-only worker for `/api/slow-image` that ramka's docs do not have and no
   spec uses; Playwright's WebKit runs it in an extra web process per context,
   which doubled the WebKit projects' memory.
-- **Two assertions narrowed to what they meant.** ramka's own suite fails them
-  against ramka's own build: since its perf commit `5e48dd6` the library keeps
-  the trigger/item radius pair (`--lightbox-morph-radius-trigger`,
-  `--lightbox-morph-radius-item`) inline on `<html>` after a morph on purpose —
-  their consumers are gated behind the cleared root attributes, and removing an
-  inherited custom property costs WebKit a whole-document restyle. So the
-  "no group name left behind" check skips `<html>` (`:not(html)[style*=...]`, in
-  `morph.spec.ts` and `mobile/morph.spec.ts`), and the leaked-variable check
-  ignores those two properties. Every other `--lightbox-morph*` / `--lightbox-vt*`
-  property still has to be gone.
 - **`?vtstock`** needed a hook in these docs: `src/app.html` sets
   `window.__RAMKA_VT_COMPOSITED__ = false` for it, as ramka's root layout does.
 - `typecheck:e2e` checks the suite with `tsc`, as ramka's does.
