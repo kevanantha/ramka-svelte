@@ -45,9 +45,9 @@ Bugs in the original are fixed rather than copied:
 	let { items } = $props();
 </script>
 
-<Lightbox.Root>
-	{#each items as item, i}
-		<Lightbox.Trigger index={i}>
+<Lightbox.Root itemIds={items.map((item) => item.id)}>
+	{#each items as item (item.id)}
+		<Lightbox.Trigger itemId={item.id}>
 			{#snippet children({ image })}
 				<img {@attach image} src={item.thumb} alt={item.alt} />
 			{/snippet}
@@ -58,9 +58,9 @@ Bugs in the original are fixed rather than copied:
 		<Lightbox.Backdrop />
 		<Lightbox.Content aria-label="Photo viewer">
 			<Lightbox.Slides aria-label="Photos">
-				{#each items as item, i}
+				{#each items as item, i (item.id)}
 					<Lightbox.Slide>
-						<Lightbox.Item index={i} caption={item.caption}>
+						<Lightbox.Item index={i} itemId={item.id} caption={item.caption}>
 							<Lightbox.Zoom>
 								<Lightbox.Media width={item.width} height={item.height}>
 									<img src={item.src} alt={item.alt} />

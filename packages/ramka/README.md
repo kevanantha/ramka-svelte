@@ -22,9 +22,9 @@ Requires Svelte 5.40 or later.
 	let { items } = $props();
 </script>
 
-<Lightbox.Root>
-	{#each items as item, i}
-		<Lightbox.Trigger index={i}>
+<Lightbox.Root itemIds={items.map((item) => item.id)}>
+	{#each items as item (item.id)}
+		<Lightbox.Trigger itemId={item.id}>
 			{#snippet children({ image })}
 				<img {@attach image} src={item.thumb} alt={item.alt} />
 			{/snippet}
@@ -35,9 +35,9 @@ Requires Svelte 5.40 or later.
 		<Lightbox.Backdrop />
 		<Lightbox.Content aria-label="Photo viewer">
 			<Lightbox.Slides aria-label="Photos">
-				{#each items as item, i}
+				{#each items as item, i (item.id)}
 					<Lightbox.Slide>
-						<Lightbox.Item index={i} caption={item.caption}>
+						<Lightbox.Item index={i} itemId={item.id} caption={item.caption}>
 							<Lightbox.Zoom>
 								<Lightbox.Media width={item.width} height={item.height}>
 									<img src={item.src} alt={item.alt} />
@@ -63,6 +63,19 @@ The parts, props and behavior are ramka's, in Svelte idioms:
 - Render functions are snippets, and `imageRef` / `morphRef` are the attachments `image` / `morph`: `{@attach image}` instead of `ref={imageRef}`.
 - Parts take a bindable `ref` for their element. `bind:this` on `Zoom` gives the `LightboxZoomRef` handle.
 - Bugs in the original are fixed rather than copied. For example, without `maxZoom` every slide caps at its image's natural size.
+
+## Upgrading from 0.1
+
+This release follows ramka 0.1.0, which addresses items by id instead of position. Change:
+
+- `Lightbox.Trigger index={i}` to `itemId={item.id}`, and give every `Lightbox.Item` the same `itemId` next to its `index`.
+- `value` / `bind:value` is now the active item's `itemId` (a string), and `onValueChange(itemId, { index, source })` replaces `onValueChange(index, { source })`.
+- Root `count` is now `itemIds`: the gallery's ids in viewer order.
+- `handle.open(index, { triggerId })` and `handle.goTo(index)` are now `handle.open(itemId, { payload })` and `handle.goTo(itemId)`. Triggers no longer need an `id` to be found.
+- `data-popup-open`, `aria-expanded` and `aria-controls` are on the Trigger that opened the lightbox only. Use `data-active` for the one showing the current item.
+- The `--lightbox-morph-radius-*` and `--lightbox-morph-border-radius-from/to` variables are gone. The composited morph still rounds corners; the stock fallback morph is square.
+
+New: `Lightbox.VirtualSlides` for galleries too large to mount a slide per item, Trigger `payload` with `getLightboxPayload()` so one Root can serve many galleries, and `overflowItemIds` for "+N" tiles.
 
 ## License
 
