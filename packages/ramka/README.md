@@ -76,6 +76,8 @@ This release follows ramka 0.1.0, which addresses items by id instead of positio
 - `data-popup-open`, `aria-expanded` and `aria-controls` are on the Trigger that opened the lightbox only. Use `data-active` for the one showing the current item.
 - The `--lightbox-morph-radius-*` and `--lightbox-morph-border-radius-from/to` variables are gone. The composited morph still rounds corners; the stock fallback morph is square.
 
+[CHANGELOG.md](./CHANGELOG.md) lists every change.
+
 New: `Lightbox.VirtualSlides` for galleries too large to mount a slide per item, Trigger `payload` with `getLightboxPayload()` so one Root can serve many galleries, and `overflowItemIds` for "+N" tiles.
 
 ## License
