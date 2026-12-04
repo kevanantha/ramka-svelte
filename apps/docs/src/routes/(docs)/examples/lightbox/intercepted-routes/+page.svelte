@@ -49,11 +49,12 @@
 	{#snippet description()}
 		The nextgram pattern with a morph, SvelteKit style: one controlled lightbox in the layout,
 		opened over the grid while the current history entry is a shallow navigation to /photos/[id]
-		(goto with shallow: true). Every tile is a Lightbox.Trigger that also shallow-navigates to the
-		photo URL, so a click morphs the viewer open from the tile and updates the URL in one go.
-		Swiping rewrites the URL in place, closing morphs back onto the tile and pops the entry, and
-		browser Back and Forward close and reopen the viewer. Hard-loading a photo URL skips the viewer
-		entirely and renders a standalone photo page: one URL, two presentations.
+		(goto with shallow: true). Every tile is a Lightbox.Trigger rendered as the photo's link (href),
+		so a click morphs the viewer open from the tile and shallow-navigates to the URL in one go,
+		while Cmd/Ctrl-click and middle-click open the photo page in a new tab. Swiping rewrites the URL
+		in place, closing morphs back onto the tile and pops the entry, and browser Back and Forward
+		close and reopen the viewer. Hard-loading a photo URL skips the viewer entirely and renders a
+		standalone photo page: one URL, two presentations.
 	{/snippet}
 
 	<div class="grid max-w-2xl grid-cols-2 gap-4 sm:grid-cols-3">

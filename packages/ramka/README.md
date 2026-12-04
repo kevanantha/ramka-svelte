@@ -61,6 +61,7 @@ The parts, props and behavior are ramka's, in Svelte idioms:
 
 - `open` and `value` are bindable (`bind:open`, `bind:value`). The `onOpenChange`, `onOpenChangeComplete` and `onValueChange` callbacks still exist.
 - Render functions are snippets, and `imageRef` / `morphRef` are the attachments `image` / `morph`: `{@attach image}` instead of `ref={imageRef}`.
+- There is no `render` prop: style parts with classes and nest content in their snippets. For a Trigger that is a link (`render={<Link href={…} />}`), pass `href`: a plain click opens the lightbox, a Cmd/Ctrl/Shift/Alt or middle click is left to the browser.
 - Parts take a bindable `ref` for their element. `bind:this` on `Zoom` gives the `LightboxZoomRef` handle.
 - Bugs in the original are fixed rather than copied. For example, without `maxZoom` every slide caps at its image's natural size.
 

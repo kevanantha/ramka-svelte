@@ -1,11 +1,9 @@
 <!--
-  A grid tile: a Trigger that also shallow-navigates to the photo's URL. The
-  click opens the viewer through the gesture path, so it morphs from the tile.
-  A shallow navigation never scrolls, so the grid keeps its position.
-
-  The original renders the Trigger as a Next.js Link, so modified clicks (new
-  tab, new window) are left to the browser; ramka-svelte's Trigger is always a
-  <button>, so the tile has no href to open elsewhere.
+  A grid tile: a Trigger rendered as the photo's link. A plain click opens the
+  viewer through the gesture path, so it morphs from the tile, and
+  shallow-navigates to the photo URL (a shallow navigation never scrolls, so the
+  grid keeps its position). A modified click (new tab, new window) is left to
+  the browser alone and opens the standalone photo page there.
 -->
 <script lang="ts">
 	import * as Lightbox from 'ramka-svelte/lightbox';
@@ -15,13 +13,18 @@
 	import { EXAMPLE_BASE_PATH, type InterceptedPhoto } from './photos';
 
 	let { photo }: { photo: InterceptedPhoto } = $props();
+	const url = $derived(`${EXAMPLE_BASE_PATH}/photos/${photo.id}`);
 </script>
 
 <!-- scroll-my-12 gives scrollTriggerIntoView breathing room: `block: 'nearest'`
      would otherwise leave the tile flush with the viewport edge. -->
 <Lightbox.Trigger
 	itemId={photo.id}
-	onclick={() => void goto(`${EXAMPLE_BASE_PATH}/photos/${photo.id}`, { shallow: true })}
+	href={url}
+	onclick={(event) => {
+		// Prevented means the Trigger took the click and is opening the viewer.
+		if (event.defaultPrevented) void goto(url, { shallow: true });
+	}}
 	class="block scroll-my-12 overflow-hidden rounded-xl border-none bg-transparent p-0 {triggerFocusClass}"
 >
 	{#snippet children({ image })}

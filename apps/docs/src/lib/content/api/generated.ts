@@ -133,9 +133,14 @@ export const generatedProps: Record<string, PropRow[]> = {
 			"description": "Content; the snippet receives `image` / `morph` / `open` / `active`."
 		},
 		{
+			"name": "href",
+			"type": "string",
+			"description": "Render the trigger as an `<a href>` instead of a `<button>`, so the item has a real URL: Cmd/Ctrl/Shift/Alt-click and middle-click open it elsewhere the browser's way, without opening the lightbox. A plain click opens the lightbox and does not follow the link; its default is prevented before your `onclick` runs, so `event.defaultPrevented` there tells the two apart (e.g. to shallow-route only when the viewer opens)."
+		},
+		{
 			"name": "ref",
-			"type": "HTMLButtonElement | null",
-			"description": "Bindable reference to the button element."
+			"type": "HTMLButtonElement | HTMLAnchorElement | null",
+			"description": "Bindable reference to the trigger element (`<a>` when `href` is set)."
 		}
 	],
 	"api-portal": [
