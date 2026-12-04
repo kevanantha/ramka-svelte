@@ -218,6 +218,13 @@
 		untrack(() => (h ? touchHandleTrigger(h, reg) : enclosing?.touchKeyedTrigger(reg)));
 	});
 
+	// Hydration hand-off: the server stamped `data-morph-target` on the root
+	// (see `serverMorphTarget`). Clear it; the next effect stamps the element
+	// the client resolved, which may be a `morph` node inside.
+	$effect(() => {
+		element?.removeAttribute(LightboxTriggerDataAttributes.morphTarget);
+	});
+
 	// `data-morph-target` on the resolved morph element hides the trigger
 	// while the viewer covers it (the injected sheet below fades it).
 	$effect(() => {
@@ -276,9 +283,14 @@
 	// SERVER PAINT ONLY: a server-rendered open lightbox would otherwise paint
 	// its active trigger un-hidden until hydration. The trigger root is the
 	// best stand-in the server knows about (a `morph` node only attaches on the
-	// client); hydration removes it and the morph-target effect above puts the
-	// attribute on the resolved element before the next paint.
-	const serverMorphTarget = $derived(!BROWSER && morphTarget ? '' : undefined);
+	// client); the hand-off effect above clears it after hydration and the
+	// morph-target effect puts it on the resolved element before the next paint.
+	// Server-only: on the client the key must not exist at all. Svelte strips an
+	// `undefined` attribute whenever it re-applies the element's attributes,
+	// which would erase the one the effect above set.
+	const serverMorphTarget = $derived(
+		!BROWSER && morphTarget ? { [LightboxTriggerDataAttributes.morphTarget]: '' } : {}
+	);
 </script>
 
 <button
@@ -291,7 +303,7 @@
 	data-popup-open={open ? '' : undefined}
 	data-active={active ? '' : undefined}
 	data-crossfade={crossfade}
-	data-morph-target={serverMorphTarget}
+	{...serverMorphTarget}
 	{...rest}
 	onclick={(event) => {
 		onclick?.(event);

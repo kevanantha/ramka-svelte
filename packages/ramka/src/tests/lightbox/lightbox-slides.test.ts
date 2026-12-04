@@ -214,6 +214,44 @@ describe('Lightbox.Slides', () => {
 		}
 	});
 
+	it('hydration handoff: moves the server-stamped data-morph-target from the trigger root to its morph node', async () => {
+		// The server only knows the trigger root; the client resolves the `morph`
+		// node inside it. Hydration must clear the root's stamp, or the whole
+		// tile stays hidden, and must keep the morph node hidden while open.
+		const { hydrate, unmount, flushSync } = await import('svelte');
+		const { renderOnServer } = await import('./ssr-in-jsdom');
+		const { head, body } = await renderOnServer(
+			'/src/tests/lightbox/fixtures/slides/MorphChildHandoff.svelte'
+		);
+		const { default: MorphChildHandoff } =
+			await import('./fixtures/slides/MorphChildHandoff.svelte');
+		const headStart = document.head.childNodes.length;
+		document.head.insertAdjacentHTML('beforeend', head);
+		const container = document.createElement('div');
+		document.body.appendChild(container);
+		container.innerHTML = body;
+		const root = container.querySelector<HTMLElement>('[data-testid="trigger-2"]')!;
+		expect(root).toHaveAttribute('data-morph-target');
+
+		let app: Record<string, unknown> | undefined;
+		try {
+			act(() => {
+				app = hydrate(MorphChildHandoff, { target: container });
+				flushSync();
+			});
+			await act(async () => undefined);
+			expect(root).not.toHaveAttribute('data-morph-target');
+			expect(container.querySelector('[data-testid="morph-2"]')).toHaveAttribute(
+				'data-morph-target'
+			);
+			expect(container.querySelectorAll('[data-morph-target]')).toHaveLength(1);
+		} finally {
+			if (app) act(() => unmount(app!));
+			container.remove();
+			while (document.head.childNodes.length > headStart) document.head.lastChild!.remove();
+		}
+	});
+
 	it('keeps the active index on viewport resize when scrollLeft is temporarily stale', () => {
 		render(SlidesLightbox, { defaultValue: 3 });
 		const viewport = screen.getByTestId('slides');
