@@ -125,11 +125,11 @@ export function slideInlinePositionForIndex(index: number, geometry: SlidesGeome
 /** Nearest slide index for an inline scroll position. */
 export function slideIndexFromInlinePosition(inline: number, geometry: SlidesGeometry): number {
 	const { offsets, count, base, step } = geometry;
-	if (count <= 0) return 0;
-	if (count === 1 || offsets.length === 0) return 0;
+	if (count <= 1) return 0;
 
-	// Fast path: uniform stride (full-bleed slides).
-	if (slidesGeometryIsUniform(geometry) && step > 0) {
+	// Fast path: uniform stride (full-bleed slides). A geometry with no stored
+	// offsets is uniform by construction (`Lightbox.VirtualSlides`).
+	if ((offsets.length === 0 || slidesGeometryIsUniform(geometry)) && step > 0) {
 		return Math.min(count - 1, Math.max(0, Math.round((inline - base) / step)));
 	}
 

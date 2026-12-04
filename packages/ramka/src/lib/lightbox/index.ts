@@ -14,6 +14,9 @@
  * Every part is unstyled; state is exposed as data attributes
  * (`data-open`, `data-active`, `data-disabled`, …) for your CSS.
  */
+import type { Component } from 'svelte';
+import LightboxSlidesEngine, { type LightboxSlidesProps } from './LightboxSlides.svelte';
+
 export { createHandle } from './lightbox-handle.svelte';
 export type { LightboxHandle, LightboxHandleOpenOptions } from './lightbox-handle.svelte';
 
@@ -24,7 +27,16 @@ export { default as Backdrop } from './LightboxBackdrop.svelte';
 export { default as Content } from './LightboxContent.svelte';
 export { default as Stage } from './LightboxStage.svelte';
 export { default as Close } from './LightboxClose.svelte';
-export { default as Slides } from './LightboxSlides.svelte';
+/**
+ * `Lightbox.Slides`, typed with its public props only: the engine seams
+ * `Lightbox.VirtualSlides` passes it are not part of the API.
+ */
+export const Slides: Component<
+	LightboxSlidesProps,
+	Record<string, never>,
+	'ref'
+> = LightboxSlidesEngine;
+export { default as VirtualSlides } from './LightboxVirtualSlides.svelte';
 export { default as Slide } from './LightboxSlide.svelte';
 export { default as Item } from './LightboxItem.svelte';
 export { default as Media } from './LightboxMedia.svelte';
@@ -53,7 +65,8 @@ export type { LightboxBackdropProps } from './LightboxBackdrop.svelte';
 export type { LightboxContentProps } from './LightboxContent.svelte';
 export type { LightboxStageProps, LightboxStageRenderState } from './LightboxStage.svelte';
 export type { LightboxCloseProps } from './LightboxClose.svelte';
-export type { LightboxSlidesProps } from './LightboxSlides.svelte';
+export type { LightboxSlidesProps };
+export type { LightboxVirtualSlidesProps } from './LightboxVirtualSlides.svelte';
 export type { LightboxSlideProps } from './LightboxSlide.svelte';
 export type { LightboxItemProps, LightboxItemRenderState } from './LightboxItem.svelte';
 export type { LightboxMediaProps } from './LightboxMedia.svelte';

@@ -1,6 +1,12 @@
 <script lang="ts" module>
 	import { createContext } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import {
+		measureSlidesGeometry,
+		SLIDE_SELECTOR,
+		type SlidesGeometry
+	} from './lightbox-slides-geometry';
+	import type { TextDirection } from './lightbox-direction';
 
 	export interface LightboxSlidesProps extends HTMLAttributes<HTMLDivElement> {
 		/**
@@ -31,6 +37,18 @@
 		ref?: HTMLDivElement | null;
 	}
 
+	/** Engine seams for `Lightbox.VirtualSlides`; never part of the public props. */
+	export interface LightboxSlidesEngineProps extends LightboxSlidesProps {
+		/** Geometry over the whole collection, not just the slides in the DOM. */
+		measureGeometry?: (viewport: HTMLElement, dir: TextDirection) => SlidesGeometry;
+		/** The slide element at a collection index, or `null` when it isn't mounted. */
+		resolveSlideElement?: (viewport: HTMLElement, index: number) => HTMLElement | null;
+	}
+
+	function slideElementAt(viewport: HTMLElement, index: number): HTMLElement | null {
+		return viewport.querySelectorAll<HTMLElement>(SLIDE_SELECTOR)[index] ?? null;
+	}
+
 	const [getSlidesContext, setSlidesContext, hasSlidesContext] = createContext<{
 		readonly preload: number;
 	}>();
@@ -57,11 +75,9 @@
 	import { untrack } from 'svelte';
 	import { getLightboxContext } from './lightbox-state.svelte';
 	import {
-		measureSlidesGeometry,
 		slideIndexFromInlinePosition,
 		slideInlinePositionForIndex,
-		slidesGeometryEqual,
-		SLIDE_SELECTOR
+		slidesGeometryEqual
 	} from './lightbox-slides-geometry';
 	import { readInlineScroll, writeInlineScroll } from './lightbox-direction';
 	import { isFirefox } from './is-firefox';
@@ -71,11 +87,13 @@
 	let {
 		preload = 1,
 		ssrSlideShift = false,
+		measureGeometry = measureSlidesGeometry,
+		resolveSlideElement = slideElementAt,
 		ref = $bindable(null),
 		style,
 		children,
 		...rest
-	}: LightboxSlidesProps = $props();
+	}: LightboxSlidesEngineProps = $props();
 
 	const lightbox = getLightboxContext();
 	setSlidesContext({
@@ -165,7 +183,7 @@
 	 * unpainted; toggling visibility forces a repaint.
 	 */
 	function repaintSlide(index: number) {
-		const slide = ref?.querySelectorAll<HTMLElement>(SLIDE_SELECTOR)[index];
+		const slide = ref ? resolveSlideElement(ref, index) : null;
 		if (!slide) return;
 		const previous = slide.style.visibility;
 		slide.style.visibility = 'hidden';
@@ -221,7 +239,7 @@
 
 	function measure(viewport: HTMLElement) {
 		measuredSize = { width: viewport.clientWidth, height: viewport.clientHeight };
-		lightbox.slidesGeometry = measureSlidesGeometry(viewport, lightbox.dir);
+		lightbox.slidesGeometry = measureGeometry(viewport, lightbox.dir);
 	}
 
 	/**
