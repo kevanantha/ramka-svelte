@@ -171,7 +171,11 @@
 
 	$effect(() => {
 		if (!visible) return;
-		return untrack(paintPlaceholder);
+		const img = imageNode;
+		const media = mediaNode;
+		const canvasHost = morphNode ?? media;
+		if (!img) return;
+		return untrack(() => paintPlaceholder(img, canvasHost, media));
 	});
 
 	// Clear once the image has painted AND the open transition is over —
@@ -185,9 +189,11 @@
 		restorePlaceholder = null;
 	}
 
-	function paintPlaceholder(): (() => void) | undefined {
-		const img = imageNode;
-		if (!img) return;
+	function paintPlaceholder(
+		img: HTMLImageElement,
+		canvasHost: HTMLElement | null,
+		media: HTMLElement | null
+	): (() => void) | undefined {
 		if (img.complete && img.naturalWidth > 0) return;
 
 		const clicked = lightbox.openingTriggerIndex === index ? lightbox.openingTriggerImage : null;
@@ -217,7 +223,6 @@
 
 		const cs = getComputedStyle(img);
 		const fit = cs.objectFit === 'contain' ? 'contain' : 'cover';
-		const canvasHost = morphNode ?? mediaNode;
 		const canvasRestore =
 			canvasHost && canvasHost !== img
 				? tryPaintCanvasPlaceholder({
@@ -230,7 +235,7 @@
 				: null;
 
 		if (canvasRestore) {
-			const onMedia = canvasHost === mediaNode;
+			const onMedia = canvasHost === media;
 			if (onMedia) mediaPlaceholder = true;
 			restorePlaceholder = () => {
 				canvasRestore();
