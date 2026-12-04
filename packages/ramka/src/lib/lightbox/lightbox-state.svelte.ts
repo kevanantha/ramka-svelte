@@ -579,11 +579,12 @@ export class LightboxState {
 			// The id the viewer is on, before this registration changes what an
 			// index resolves to.
 			const followedId = this.#props.value ?? this.#position.itemId;
+			const previousActiveId = this.activeItemId;
 			this.#itemIndexById.set(itemId, index);
 			this.#itemIdByIndex.set(index, itemId);
 			if (this.#pendingOpenItemId === itemId) {
 				this.#pendingOpenItemId = null;
-				this.#resolveOpenIndex(index);
+				this.#resolveOpenIndex(index, previousActiveId);
 			} else if (
 				followedId === undefined ? index === this.#position.index : itemId === followedId
 			) {
@@ -698,7 +699,12 @@ export class LightboxState {
 
 	// ── Navigation ───────────────────────────────────────────────────────────
 
-	setActiveIndex(index: number, source: NavigationSource): void {
+	/**
+	 * `previousId` is the item the viewer was on, when the caller read it
+	 * before changing the item maps (a registration can make the target index
+	 * already resolve to the target id). Defaults to the current active id.
+	 */
+	setActiveIndex(index: number, source: NavigationSource, previousId?: string): void {
 		// A user swipe owns the position while in flight: drop discrete nav.
 		if (
 			this.navigationLocked &&
@@ -708,7 +714,7 @@ export class LightboxState {
 		}
 		untrack(() => {
 			const itemId = this.itemIdAt(index);
-			const previousId = this.activeItemId;
+			previousId ??= this.activeItemId;
 			if (this.#position.index !== index || this.#position.itemId !== itemId) {
 				this.#position = { index, itemId };
 			}
@@ -830,11 +836,11 @@ export class LightboxState {
 		}
 	}
 
-	#resolveOpenIndex(index: number): void {
+	#resolveOpenIndex(index: number, previousId: string | undefined = this.activeItemId): void {
 		this.openingTriggerIndex = index;
 		// Another gallery's item can sit at the active index: same index, new item.
-		if (this.activeIndex !== index || this.activeItemId !== this.itemIdAt(index)) {
-			this.setActiveIndex(index, this.#pendingOpenSource);
+		if (this.activeIndex !== index || previousId !== this.itemIdAt(index)) {
+			this.setActiveIndex(index, this.#pendingOpenSource, previousId);
 		}
 		this.resolvingOpen = false;
 	}
