@@ -71,8 +71,17 @@
 		crossfade?: LightboxCrossfade;
 		/** Content; the snippet receives `image` / `morph` / `open` / `active`. */
 		children?: Snippet<[LightboxTriggerRenderState]>;
-		/** Bindable reference to the button element. */
-		ref?: HTMLButtonElement | null;
+		/**
+		 * Render the trigger as an `<a href>` instead of a `<button>`, so the
+		 * item has a real URL: Cmd/Ctrl/Shift/Alt-click and middle-click open it
+		 * elsewhere the browser's way, without opening the lightbox. A plain
+		 * click opens the lightbox and does not follow the link; its default is
+		 * prevented before your `onclick` runs, so `event.defaultPrevented` there
+		 * tells the two apart (e.g. to shallow-route only when the viewer opens).
+		 */
+		href?: string;
+		/** Bindable reference to the trigger element (`<a>` when `href` is set). */
+		ref?: HTMLButtonElement | HTMLAnchorElement | null;
 	}
 
 	export type LightboxTriggerProps<Payload = unknown> = unknown extends Payload
@@ -116,6 +125,7 @@
 		handle,
 		crossfade,
 		children,
+		href,
 		ref = $bindable(null),
 		onclick,
 		onpointerenter,
@@ -260,6 +270,32 @@
 		prefetchPullRuntime();
 	}
 
+	/** A click the browser should handle: new tab, new window, download. */
+	function isModifiedClick(event: MouseEvent): boolean {
+		return event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0;
+	}
+
+	// Typed as the button handlers the props declare, so the consumer's run
+	// with the same event (`<svelte:element>` leaves its handlers untyped).
+	const handleClick: HTMLButtonAttributes['onclick'] = (event) => {
+		const linkHandoff = href !== undefined && isModifiedClick(event);
+		if (href !== undefined && !linkHandoff) event.preventDefault();
+		onclick?.(event);
+		if (!linkHandoff) openLightbox();
+	};
+	const handlePointerEnter: HTMLButtonAttributes['onpointerenter'] = (event) => {
+		onpointerenter?.(event);
+		warmEngines();
+	};
+	const handleFocus: HTMLButtonAttributes['onfocus'] = (event) => {
+		onfocus?.(event);
+		warmEngines();
+	};
+	const handlePointerDown: HTMLButtonAttributes['onpointerdown'] = (event) => {
+		onpointerdown?.(event);
+		warmEngines();
+	};
+
 	// Open through the Root's host, with this element as the morph origin.
 	function openLightbox() {
 		const reg = registration;
@@ -293,9 +329,11 @@
 	);
 </script>
 
-<button
+<svelte:element
+	this={href === undefined ? 'button' : 'a'}
 	bind:this={ref}
-	type="button"
+	type={href === undefined ? 'button' : undefined}
+	{href}
 	aria-haspopup="dialog"
 	aria-expanded={open}
 	aria-controls={open ? host?.contentId : undefined}
@@ -305,22 +343,10 @@
 	data-crossfade={crossfade}
 	{...serverMorphTarget}
 	{...rest}
-	onclick={(event) => {
-		onclick?.(event);
-		openLightbox();
-	}}
-	onpointerenter={(event) => {
-		onpointerenter?.(event);
-		warmEngines();
-	}}
-	onfocus={(event) => {
-		onfocus?.(event);
-		warmEngines();
-	}}
-	onpointerdown={(event) => {
-		onpointerdown?.(event);
-		warmEngines();
-	}}
+	onclick={handleClick}
+	onpointerenter={handlePointerEnter}
+	onfocus={handleFocus}
+	onpointerdown={handlePointerDown}
 >
 	{@render children?.(renderState)}
-</button>
+</svelte:element>

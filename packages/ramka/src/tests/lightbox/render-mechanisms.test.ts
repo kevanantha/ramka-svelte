@@ -226,6 +226,73 @@ describe('default element', () => {
 	});
 });
 
+// Port-only: ramka renders a Trigger as a link through `render`
+// (`render={<Link href={…} />}`); Svelte's Trigger takes `href` instead.
+describe('Trigger href', () => {
+	// What reached the browser: whether the trigger prevented the link's
+	// default. Then stop it, since jsdom cannot navigate.
+	let reachedDocument: boolean[] = [];
+	function onDocumentClick(event: MouseEvent) {
+		reachedDocument.push(event.defaultPrevented);
+		event.preventDefault();
+	}
+	beforeEach(() => {
+		reachedDocument = [];
+		document.addEventListener('click', onDocumentClick);
+	});
+	afterEach(() => document.removeEventListener('click', onDocumentClick));
+
+	function renderLinkTrigger() {
+		const onOpenChange = vi.fn();
+		const prevented: boolean[] = [];
+		render(Parts, {
+			root: { onOpenChange },
+			trigger: {
+				href: '/photos/1',
+				onclick: (event: MouseEvent) => prevented.push(event.defaultPrevented)
+			}
+		});
+		return { trigger: screen.getByTestId('trigger'), onOpenChange, prevented };
+	}
+
+	it('renders a link to the item, still announcing the dialog', () => {
+		const { trigger } = renderLinkTrigger();
+		expect(trigger.tagName).toBe('A');
+		expect(trigger).toHaveAttribute('href', '/photos/1');
+		expect(trigger).not.toHaveAttribute('type');
+		expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
+	});
+
+	it('opens on a plain click instead of following the link', () => {
+		const { trigger, onOpenChange, prevented } = renderLinkTrigger();
+		fireEvent.click(trigger);
+		expect(reachedDocument).toEqual([true]);
+		expect(onOpenChange).toHaveBeenCalledWith(true);
+		expect(prevented).toEqual([true]);
+	});
+
+	it.each([
+		['Cmd', { metaKey: true }],
+		['Ctrl', { ctrlKey: true }],
+		['Shift', { shiftKey: true }],
+		['Alt', { altKey: true }],
+		['a non-primary button', { button: 1 }]
+	])('leaves a click with %s to the browser and stays closed', (_, init) => {
+		const { trigger, onOpenChange, prevented } = renderLinkTrigger();
+		fireEvent.click(trigger, init);
+		expect(reachedDocument).toEqual([false]);
+		expect(onOpenChange).not.toHaveBeenCalled();
+		expect(prevented).toEqual([false]);
+	});
+
+	it('opens a button trigger on a modified click', () => {
+		const onOpenChange = vi.fn();
+		render(Parts, { root: { onOpenChange } });
+		fireEvent.click(screen.getByTestId('trigger'), { metaKey: true });
+		expect(onOpenChange).toHaveBeenCalledWith(true);
+	});
+});
+
 describe('state as data attributes', () => {
 	it('renders true as an empty attribute and other values stringified', () => {
 		render(Parts, { root: { open: true, value: '2' } });
