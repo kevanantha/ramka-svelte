@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, vi } from 'vitest';
 
-import { resetVtTouchGuardForTesting } from '../../lib/lightbox/vt-touch-guard';
+import { resetVtInputGuardForTesting } from '../../lib/lightbox/vt-input-guard';
 import { installSlidesLayoutMocks, resetSlidesLayoutMocks } from './slides-test-utils';
 
 export const noop = () => {
@@ -80,5 +80,5 @@ afterEach(() => {
 	// VT tests mock startViewTransition with `finished` promises they never
 	// resolve, which would leak the morph's document-level touch-pan guard
 	// (held until `finished` settles) into subsequent tests.
-	resetVtTouchGuardForTesting();
+	resetVtInputGuardForTesting();
 });

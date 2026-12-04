@@ -4,7 +4,7 @@ import { DEV } from 'esm-env';
 import { isAndroidBlinkSnapshotRoot } from './is-android-blink';
 import { isFirefox } from './is-firefox';
 import { afterNextRenderFrame, shouldYieldBeforeCapture } from './vt-capture-yield';
-import { acquireVtTouchGuard } from './vt-touch-guard';
+import { acquireVtInputGuard } from './vt-input-guard';
 import { maybeUpgradeToCompositedMorph, prewarmCompositedCssSheet } from './vt-composited-morph';
 import { isViewTransitionPreset } from './vt-timing';
 import type { LightboxViewTransitionPreset } from './vt-timing';
@@ -798,12 +798,13 @@ function createViewTransitionMorph(host: MorphHost): ViewTransitionMorph {
 		const docEl = document.documentElement;
 		const gen = host.closeGen;
 
-		// Swallow touch panning for the whole open morph — from prepare (viewer
-		// hidden, page not yet locked) through the transition itself, when hit
-		// testing resolves to <html> and an upward pan would expand iOS Safari's
-		// address bar, resizing the viewport mid-morph. Idempotent; released on
-		// every bail path below and in the finished finalizer.
-		const releaseTouchGuard = acquireVtTouchGuard();
+		// Swallow touch panning and wheel for the whole open morph — from prepare
+		// (viewer hidden, page not yet locked) through the transition itself, when
+		// hit testing resolves to <html>: an upward pan would expand iOS Safari's
+		// address bar mid-morph, and a sideways trackpad swipe would trigger the
+		// back gesture. Idempotent; released on every bail path below and in the
+		// finished finalizer.
+		const releaseInputGuard = acquireVtInputGuard();
 
 		// Fresh controller for this open attempt; Root aborts it when gen bumps.
 		const beforeOpenAbort = new AbortController();
@@ -877,7 +878,7 @@ function createViewTransitionMorph(host: MorphHost): ViewTransitionMorph {
 					if (host.beforeOpenAbort === beforeOpenAbort) {
 						host.beforeOpenAbort = null;
 					}
-					releaseTouchGuard();
+					releaseInputGuard();
 					return;
 				}
 			}
@@ -906,20 +907,20 @@ function createViewTransitionMorph(host: MorphHost): ViewTransitionMorph {
 				if (host.closeGen === gen) {
 					flushSync(host.commitAbortPrepare);
 				}
-				releaseTouchGuard();
+				releaseInputGuard();
 				return;
 			}
 			if (host.beforeOpenAbort === beforeOpenAbort) {
 				host.beforeOpenAbort = null;
 			}
 			if (host.closeGen !== gen) {
-				releaseTouchGuard();
+				releaseInputGuard();
 				return;
 			}
 			// Aborted without throw (signal only) — same cleanup as supersede.
 			if (beforeOpenAbort.signal.aborted) {
 				flushSync(host.commitAbortPrepare);
-				releaseTouchGuard();
+				releaseInputGuard();
 				return;
 			}
 		} else if (host.beforeOpenAbort === beforeOpenAbort) {
@@ -931,9 +932,10 @@ function createViewTransitionMorph(host: MorphHost): ViewTransitionMorph {
 		if (shouldWaitForSnapshotRootSettle()) {
 			await waitForStableSnapshotRoot();
 			waitedSinceMount = true;
+			// Same supersede semantics as the decode await: a newer open/close owns
+			// the tree, so leave it mounted.
 			if (host.closeGen !== gen) {
-				flushSync(host.commitAbortPrepare);
-				releaseTouchGuard();
+				releaseInputGuard();
 				return;
 			}
 		}
@@ -950,7 +952,7 @@ function createViewTransitionMorph(host: MorphHost): ViewTransitionMorph {
 			// Same supersede semantics as the decode await: a newer open/close owns
 			// the tree — bail before touching document-level morph state.
 			if (host.closeGen !== gen) {
-				releaseTouchGuard();
+				releaseInputGuard();
 				return;
 			}
 		}
@@ -1049,7 +1051,7 @@ function createViewTransitionMorph(host: MorphHost): ViewTransitionMorph {
 		}
 
 		transition.finished.finally(() => {
-			releaseTouchGuard();
+			releaseInputGuard();
 			restoreFirefoxCaptureInset?.();
 			restoreFirefoxCaptureInset = null;
 			if (host.closeGen !== gen) return;
@@ -1089,10 +1091,11 @@ function createViewTransitionMorph(host: MorphHost): ViewTransitionMorph {
 		const gen = host.closeGen;
 
 		// Same guard as the open morph: the portal is hidden until close
-		// `finished`, so a touch pan can resolve to <html> and expand Safari's
-		// address bar mid-morph. Acquired synchronously — before any yield — so
-		// the guard covers the frame(s) between the input and the capture too.
-		const releaseTouchGuard = acquireVtTouchGuard();
+		// `finished`, so a touch pan or wheel can resolve to <html> and expand
+		// Safari's address bar or swipe back mid-morph. Acquired synchronously —
+		// before any yield — so the guard covers the frame(s) between the input
+		// and the capture too.
+		const releaseInputGuard = acquireVtInputGuard();
 
 		// Heavy documents: run the capture from a rAF callback instead of the
 		// input task (Escape / close-button click), so the old snapshot's paint +
@@ -1105,17 +1108,17 @@ function createViewTransitionMorph(host: MorphHost): ViewTransitionMorph {
 				// A newer open/close superseded this close during the yield — it owns
 				// the document-level morph state now.
 				if (host.closeGen !== gen) {
-					releaseTouchGuard();
+					releaseInputGuard();
 					return;
 				}
-				runClose(gen, releaseTouchGuard);
+				runClose(gen, releaseInputGuard);
 			});
 			return;
 		}
-		runClose(gen, releaseTouchGuard);
+		runClose(gen, releaseInputGuard);
 	};
 
-	const runClose = (gen: number, releaseTouchGuard: () => void) => {
+	const runClose = (gen: number, releaseInputGuard: () => void) => {
 		const docEl = document.documentElement;
 
 		const itemEl = host.activeItemElement;
@@ -1201,7 +1204,7 @@ function createViewTransitionMorph(host: MorphHost): ViewTransitionMorph {
 		}
 
 		transition.finished.finally(() => {
-			releaseTouchGuard();
+			releaseInputGuard();
 			restoreFirefoxCaptureInset?.();
 			restoreFirefoxCaptureInset = null;
 			if (canMorph) {

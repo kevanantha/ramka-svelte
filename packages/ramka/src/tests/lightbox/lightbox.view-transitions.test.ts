@@ -157,6 +157,23 @@ describe('Lightbox', () => {
 			}
 		});
 
+		it('disables the history swipe from the open click until the open morph finishes', async () => {
+			const { startViewTransition, resolveFinished } = mockViewTransitionAPI();
+			let overscrollAtStart: string | undefined;
+			const mocked = startViewTransition.getMockImplementation()!;
+			startViewTransition.mockImplementation((callback) => {
+				overscrollAtStart = document.documentElement.style.overscrollBehaviorX;
+				return mocked(callback);
+			});
+			render(TestLightbox, { viewTransition: true });
+			fireEvent.click(screen.getByTestId('trigger-0'));
+			expect(startViewTransition).toHaveBeenCalledOnce();
+			// Applied in the click task, ahead of the decode wait and the capture.
+			expect(overscrollAtStart).toBe('none');
+			await act(async () => resolveFinished());
+			expect(document.documentElement.style.overscrollBehaviorX).toBe('');
+		});
+
 		it('does not arm name isolation on a page without foreign view-transition-names', () => {
 			// Arming flips a root attribute a universal descendant rule keys on —
 			// a whole-document restyle the common (name-free) page must never pay.
@@ -552,6 +569,70 @@ describe('Lightbox', () => {
 				await act(async () => resolveClose());
 				expect(screen.queryByTestId('content')).not.toBeInTheDocument();
 			} finally {
+				if (originalChrome === undefined) {
+					delete (window as unknown as { chrome?: unknown }).chrome;
+				} else {
+					(window as unknown as { chrome?: unknown }).chrome = originalChrome;
+				}
+				if (originalUaData === undefined) {
+					delete (navigator as Navigator & { userAgentData?: unknown }).userAgentData;
+				} else {
+					Object.defineProperty(navigator, 'userAgentData', {
+						configurable: true,
+						value: originalUaData
+					});
+				}
+			}
+		});
+
+		// Svelte port addition: ramka changed this in 1086e5a without a test.
+		it('Android Chrome: an open superseded while waiting for the URL bar leaves the viewer mounted for the newer open', async () => {
+			const originalChrome = (window as unknown as { chrome?: unknown }).chrome;
+			const originalUaData = (navigator as Navigator & { userAgentData?: unknown }).userAgentData;
+			(window as unknown as { chrome: object }).chrome = {};
+			Object.defineProperty(navigator, 'userAgentData', {
+				configurable: true,
+				value: { mobile: true }
+			});
+			// The URL-bar settle wait is skipped under jsdom's own user agent.
+			Object.defineProperty(navigator, 'userAgent', {
+				configurable: true,
+				get: () =>
+					'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36'
+			});
+			const frames: FrameRequestCallback[] = [];
+			vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+				frames.push(callback)
+			);
+			const runFrames = async (count: number) => {
+				for (let i = 0; i < count; i++) {
+					await act(async () => frames.splice(0).forEach((callback) => callback(0)));
+				}
+			};
+			const { startViewTransition } = mockViewTransitionAPI();
+
+			try {
+				render(TestLightbox, { viewTransition: true });
+				fireEvent.click(screen.getByTestId('trigger-0'));
+				// Prepared (mounted, hidden) and waiting for the snapshot root to
+				// hold still for eight frames.
+				expect(screen.getByTestId('content')).toHaveStyle({ visibility: 'hidden' });
+				expect(startViewTransition).not.toHaveBeenCalled();
+				await runFrames(4);
+
+				// A second open supersedes the first mid-wait and starts its own wait.
+				fireEvent.click(screen.getByTestId('trigger-1'));
+				// The first wait settles; the second still has frames to go. The
+				// superseded open must not unmount the tree the newer one owns.
+				await runFrames(5);
+				expect(startViewTransition).not.toHaveBeenCalled();
+				expect(screen.getByTestId('content')).toBeInTheDocument();
+
+				await runFrames(5);
+				expect(startViewTransition).toHaveBeenCalledOnce();
+				expect(screen.getByTestId('content')).not.toHaveStyle({ visibility: 'hidden' });
+			} finally {
+				delete (navigator as { userAgent?: string }).userAgent;
 				if (originalChrome === undefined) {
 					delete (window as unknown as { chrome?: unknown }).chrome;
 				} else {
