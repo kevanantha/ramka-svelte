@@ -5,6 +5,7 @@ export const lightboxDocsPages = {
 	composition: { href: '/docs/lightbox/composition', title: 'Composition' },
 	sveltekitImage: { href: '/docs/lightbox/sveltekit-image', title: 'SvelteKit images' },
 	viewTransitions: { href: '/docs/lightbox/view-transitions', title: 'View transitions' },
+	largeGalleries: { href: '/docs/lightbox/large-galleries', title: 'Large galleries' },
 	gestures: { href: '/docs/lightbox/gestures', title: 'Gestures' },
 	zoom: { href: '/docs/lightbox/zoom', title: 'Zoom & a11y' },
 	rtl: { href: '/docs/lightbox/rtl', title: 'RTL support' },
@@ -26,6 +27,7 @@ export const lightboxApiHref = {
 	item: `${api}#api-item`,
 	media: `${api}#api-media`,
 	slides: `${api}#api-slides`,
+	virtualSlides: `${api}#api-virtual-slides`,
 	slide: `${api}#api-slide`,
 	previous: `${api}#api-previous`,
 	next: `${api}#api-next`,
@@ -43,6 +45,7 @@ export const lightboxApiHref = {
 	types: `${api}#types`,
 	getTriggerContext: `${api}#api-get-trigger-context`,
 	getItemContext: `${api}#api-get-item-context`,
+	getPayload: `${api}#api-get-payload`,
 	getZoomContext: `${api}#api-get-zoom-context`,
 	createHandle: `${api}#api-create-handle`
 } as const;

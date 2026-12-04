@@ -154,14 +154,16 @@
 	 * opacity/pointer-events) keeps hidden controls out of the tab order; its
 	 * 0s flip is delayed to the end of the fade-out, instant on fade-in.
 	 * Pull-to-dismiss (and the dismiss animation) hides all gesture chrome;
-	 * `starting:` fades it in on open.
+	 * `starting:` fades it in on open. A committed dismiss cuts the fade
+	 * short: a flick can release mid-fade, and the close view transition
+	 * would freeze the half-faded chrome into its snapshot.
 	 */
 	const chromeGestureHideClass = [
 		'visible opacity-100 [transition:opacity_200ms,visibility_0s_linear_0s] starting:opacity-0',
 		'group-data-pulling/lb:invisible group-data-pulling/lb:opacity-0',
 		'group-data-pulling/lb:[transition:opacity_200ms,visibility_0s_linear_200ms]',
 		'group-data-pull-dismissing/lb:invisible group-data-pull-dismissing/lb:opacity-0',
-		'group-data-pull-dismissing/lb:[transition:opacity_200ms,visibility_0s_linear_200ms]'
+		'group-data-pull-dismissing/lb:transition-none'
 	].join(' ');
 
 	/* ── Styled parts ───────────────────────────────────────────────────── */
@@ -299,6 +301,25 @@
 		'max-md:hidden'
 	].join(' ');
 
+	/*
+	 * Thumbnail strip docked inside Slides. Wheel scroll chains through the
+	 * containing block, so an overlay beside the scroller never scrolls it; a
+	 * sticky child does, and stays pinned to the scrollport. `order-first` and
+	 * the negative end margin give it zero net inline size, so the slides'
+	 * snap positions and geometry are unchanged (the margin also cancels the
+	 * track gap after it — 0 in bleed on md+, `--lb-snug-gap` in snug).
+	 * Hidden with the bottom placard while pulling or zoomed; while zoomed it
+	 * also drops below the zoomed card so the media paints over the fade.
+	 */
+	const stripDockClass = [
+		'pointer-events-none sticky inset-x-0 z-[2] order-first flex-none self-end max-md:hidden',
+		'w-[100cqw] me-[calc(-100cqw_-_var(--lb-snug-gap,0px))]',
+		'px-3 pb-[calc(1rem_+_env(safe-area-inset-bottom,0px))]',
+		chromeGestureHideClass,
+		'group-data-zoomed/lb:z-0 group-data-zoomed/lb:invisible group-data-zoomed/lb:opacity-0',
+		'group-data-zoomed/lb:[transition:opacity_200ms,visibility_0s_linear_200ms]'
+	].join(' ');
+
 	const thumbnailClass = [
 		// Exact 0.5rem: a radius token would drift from the indicator ring's
 		// calc(0.5rem + 3px) below.
@@ -308,6 +329,7 @@
 </script>
 
 <script lang="ts">
+	import { getLightboxContext } from 'ramka-svelte';
 	import * as Lightbox from 'ramka-svelte/lightbox';
 	import GalleryHorizontal from '@lucide/svelte/icons/gallery-horizontal';
 	import RectangleHorizontal from '@lucide/svelte/icons/rectangle-horizontal';
@@ -332,6 +354,14 @@
 	// Single item → no thumbnail strip → solo layout (tighter, centered bottom band).
 	const solo = $derived(items.length <= 1);
 
+	/*
+	 * The strip docks inside Slides so wheel and trackpad swipes over it scroll
+	 * the slides. WebKit ignores `position: sticky` in right-to-left scrollers,
+	 * so RTL keeps the strip in the bottom band instead.
+	 */
+	const lightbox = getLightboxContext();
+	const docked = $derived(lightbox.dir !== 'rtl');
+
 	function toggleSlidesLayout() {
 		const next = snug ? 'bleed' : 'snug';
 		storeSlidesLayout(next);
@@ -339,6 +369,27 @@
 		onSlidesLayoutChange?.(next);
 	}
 </script>
+
+{#snippet thumbnailStrip()}
+	<Lightbox.ThumbnailStrip data-slot="lightbox-thumbnail-strip" class={stripClass}>
+		<Lightbox.ThumbnailStripTrack
+			data-slot="lightbox-thumbnail-strip-track"
+			class="flex w-max items-center gap-2.5"
+			aria-label="Photo thumbnails"
+		>
+			{#each items as item, i (item.id)}
+				<Lightbox.Thumbnail data-slot="lightbox-thumbnail" class={thumbnailClass} index={i}>
+					<img src={item.thumb} alt={item.alt} draggable="false" />
+				</Lightbox.Thumbnail>
+			{/each}
+		</Lightbox.ThumbnailStripTrack>
+		<!-- Decorative ring over the active tab; the track scrolls under it. -->
+		<span
+			aria-hidden="true"
+			class="pointer-events-none absolute top-1/2 left-1/2 size-[calc(var(--lb-thumb-size)_+_10px)] -translate-x-1/2 -translate-y-1/2 rounded-[calc(0.5rem_+_3px)] border-2 border-black dark:border-white"
+		></span>
+	</Lightbox.ThumbnailStrip>
+{/snippet}
 
 <Lightbox.Portal
 	data-slot="lightbox-portal"
@@ -350,6 +401,60 @@
 		aria-label={ariaLabel}
 		class={[contentClass, contentInsetClass(snug, solo)]}
 	>
+		<!-- Before Slides so Tab reaches the controls before the docked strip.
+		     z-[3] keeps them above the strip and the zoomed snug card. -->
+		<div
+			class={[
+				'absolute end-3 top-[calc(0.75rem_+_env(safe-area-inset-top,0px))] z-[3] flex gap-2',
+				chromeGestureHideClass,
+				// On mobile, zoom also hides the top controls: the media fills the screen.
+				'max-md:group-data-zoomed/lb:invisible max-md:group-data-zoomed/lb:opacity-0',
+				'max-md:group-data-zoomed/lb:[transition:opacity_200ms,visibility_0s_linear_200ms]'
+			]}
+		>
+			<!-- Layout toggle. User copy: "theater" = bleed (one wide slide),
+			     "peek" = snug (card with neighbours peeking). The icon is a
+			     miniature of the CURRENT layout; the label names the TARGET. -->
+			<button
+				type="button"
+				class="{controlClass} max-md:hidden [&_svg]:size-4.5"
+				aria-pressed={snug}
+				aria-label={snug ? 'Switch to theater layout' : 'Switch to peek layout'}
+				onclick={toggleSlidesLayout}
+			>
+				{#if snug}
+					<GalleryHorizontal strokeWidth={2.25} />
+				{:else}
+					<RectangleHorizontal strokeWidth={2.25} />
+				{/if}
+			</button>
+			<!-- Zoom −/+ share one capsule with a hairline divider. -->
+			<div class={controlGroupClass}>
+				<Lightbox.ZoomOut
+					data-slot="lightbox-zoom-out"
+					class={controlSegmentClass}
+					aria-label="Zoom out"
+				>
+					<ZoomOutIcon strokeWidth={2.25} />
+				</Lightbox.ZoomOut>
+				<Lightbox.ZoomIn
+					data-slot="lightbox-zoom-in"
+					class="{controlSegmentClass} {controlSegmentDividerClass}"
+					aria-label="Zoom in"
+				>
+					<ZoomInIcon strokeWidth={2.25} />
+				</Lightbox.ZoomIn>
+			</div>
+			<!-- The ✕ glyph is optically lighter than the zoom glyphs: render larger. -->
+			<Lightbox.Close
+				data-slot="lightbox-close"
+				class="{controlClass} [&_svg]:size-4.5"
+				aria-label="Close"
+			>
+				<X strokeWidth={2.25} />
+			</Lightbox.Close>
+		</div>
+
 		<!-- Remount the track when the layout flips: the bleed/snug geometry
 		     (spacers, widths) shouldn't animate between. -->
 		{#key slidesLayout}
@@ -402,65 +507,20 @@
 						</Lightbox.Item>
 					</Lightbox.Slide>
 				{/each}
+				{#if docked && !solo}
+					<div class={stripDockClass}>
+						{@render thumbnailStrip()}
+					</div>
+				{/if}
 			</Lightbox.Slides>
 		{/key}
 
 		<div
 			class={[
-				'absolute end-3 top-[calc(0.75rem_+_env(safe-area-inset-top,0px))] z-[1] flex gap-2',
-				chromeGestureHideClass,
-				// On mobile, zoom also hides the top controls: the media fills the screen.
-				'max-md:group-data-zoomed/lb:invisible max-md:group-data-zoomed/lb:opacity-0',
-				'max-md:group-data-zoomed/lb:[transition:opacity_200ms,visibility_0s_linear_200ms]'
-			]}
-		>
-			<!-- Layout toggle. User copy: "theater" = bleed (one wide slide),
-			     "peek" = snug (card with neighbours peeking). The icon is a
-			     miniature of the CURRENT layout; the label names the TARGET. -->
-			<button
-				type="button"
-				class="{controlClass} max-md:hidden [&_svg]:size-4.5"
-				aria-pressed={snug}
-				aria-label={snug ? 'Switch to theater layout' : 'Switch to peek layout'}
-				onclick={toggleSlidesLayout}
-			>
-				{#if snug}
-					<GalleryHorizontal strokeWidth={2.25} />
-				{:else}
-					<RectangleHorizontal strokeWidth={2.25} />
-				{/if}
-			</button>
-			<!-- Zoom −/+ share one capsule with a hairline divider. -->
-			<div class={controlGroupClass}>
-				<Lightbox.ZoomOut
-					data-slot="lightbox-zoom-out"
-					class={controlSegmentClass}
-					aria-label="Zoom out"
-				>
-					<ZoomOutIcon strokeWidth={2.25} />
-				</Lightbox.ZoomOut>
-				<Lightbox.ZoomIn
-					data-slot="lightbox-zoom-in"
-					class="{controlSegmentClass} {controlSegmentDividerClass}"
-					aria-label="Zoom in"
-				>
-					<ZoomInIcon strokeWidth={2.25} />
-				</Lightbox.ZoomIn>
-			</div>
-			<!-- The ✕ glyph is optically lighter than the zoom glyphs: render larger. -->
-			<Lightbox.Close
-				data-slot="lightbox-close"
-				class="{controlClass} [&_svg]:size-4.5"
-				aria-label="Close"
-			>
-				<X strokeWidth={2.25} />
-			</Lightbox.Close>
-		</div>
-
-		<div
-			class={[
 				// Click-through the inset band; caption opts back in for text selection.
 				'pointer-events-none absolute inset-x-0 bottom-0 z-[1] flex flex-col items-center gap-3 px-3',
+				// md+: reserve the docked strip's row (5.125rem) and the gap above it.
+				docked && !solo && 'md:pb-[calc(6.875rem_+_env(safe-area-inset-bottom,0px))]',
 				chromeGestureHideClass,
 				// Zoom hides the bottom placard (the zoomed media pans under it).
 				'group-data-zoomed/lb:invisible group-data-zoomed/lb:opacity-0',
@@ -491,25 +551,8 @@
 					</Lightbox.Counter>
 				{/if}
 			</div>
-			{#if !solo}
-				<Lightbox.ThumbnailStrip data-slot="lightbox-thumbnail-strip" class={stripClass}>
-					<Lightbox.ThumbnailStripTrack
-						data-slot="lightbox-thumbnail-strip-track"
-						class="flex w-max items-center gap-2.5"
-						aria-label="Photo thumbnails"
-					>
-						{#each items as item, i (item.id)}
-							<Lightbox.Thumbnail data-slot="lightbox-thumbnail" class={thumbnailClass} index={i}>
-								<img src={item.thumb} alt={item.alt} draggable="false" />
-							</Lightbox.Thumbnail>
-						{/each}
-					</Lightbox.ThumbnailStripTrack>
-					<!-- Decorative ring over the active tab; the track scrolls under it. -->
-					<span
-						aria-hidden="true"
-						class="pointer-events-none absolute top-1/2 left-1/2 size-[calc(var(--lb-thumb-size)_+_10px)] -translate-x-1/2 -translate-y-1/2 rounded-[calc(0.5rem_+_3px)] border-2 border-black dark:border-white"
-					></span>
-				</Lightbox.ThumbnailStrip>
+			{#if !solo && !docked}
+				{@render thumbnailStrip()}
 			{/if}
 		</div>
 	</Lightbox.Content>

@@ -184,5 +184,5 @@
 		</div>
 	</DocsSection>
 
-	<DocsPager prev={pages.viewTransitions} next={pages.zoom} />
+	<DocsPager prev={pages.largeGalleries} next={pages.zoom} />
 </DocsShell>

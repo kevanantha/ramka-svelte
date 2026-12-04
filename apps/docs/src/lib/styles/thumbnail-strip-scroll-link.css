@@ -6,6 +6,33 @@
  * floating square. Aspect-morph nine-slice lives on the debug recipes page.
  */
 
+/*
+ * Strip docked inside Slides. Wheel scroll chains through the containing
+ * block, so an overlay beside the scroller never scrolls it; a sticky child
+ * does, and stays pinned to the scrollport. `order: -1` and the negative end
+ * margin give it zero net inline size, so the slides' snap positions and
+ * geometry are unchanged (the margin also cancels the track gap after it).
+ */
+.lightbox-demo-strip-dock {
+	box-sizing: border-box;
+	order: -1;
+	position: sticky;
+	inset-inline: 0;
+	z-index: 2;
+	flex: none;
+	align-self: flex-end;
+	width: 100cqw;
+	margin-inline-end: calc(-100cqw - var(--lightbox-snug-gap, var(--lightbox-ssr-slide-gap, 0px)));
+	padding-inline: 0.75rem;
+	padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+	pointer-events: none;
+}
+
+/* Zoomed media paints above the fading strip (see pull-progress.css). */
+.lightbox-demo-content[data-zoomed] .lightbox-demo-strip-dock {
+	z-index: 0;
+}
+
 .lightbox-demo-thumbnail-strip {
 	--lightbox-demo-thumb-h: 4.5rem;
 	--lightbox-demo-thumbnail-strip-fade: 40px;
@@ -51,7 +78,7 @@
  * scroller (`data-positioned`, set in a layout effect before first client
  * paint). Client-side opens carry the attribute on their first painted frame,
  * so this never hides anything there. It only matters for pages that
- * server-render an open lightbox (URL-synced state deep links): scroll/transform
+ * server-render an open lightbox (Shareable albums deep links): scroll/transform
  * positions cannot be serialized into HTML, so the SSR'd strip sits at offset
  * 0 until hydration — a strip pointing at the wrong photo reads as broken,
  * a strip fading in a beat late reads as loading.

@@ -1,6 +1,6 @@
 /*
  * No entrance motion when the page ITSELF is the entrance: deep links that
- * prerender the lightbox already open (the URL-synced state example).
+ * prerender the lightbox already open (the Shareable albums example).
  *
  * The skin's open/close fades run off `@starting-style` (open-close.css,
  * chrome-hide), and @starting-style applies on an element's FIRST render,

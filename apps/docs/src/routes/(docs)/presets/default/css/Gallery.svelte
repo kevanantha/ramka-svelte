@@ -65,6 +65,7 @@
 </script>
 
 <script lang="ts">
+	import { getLightboxContext } from 'ramka-svelte';
 	import * as Lightbox from 'ramka-svelte/lightbox';
 	import './lightbox.css';
 
@@ -85,6 +86,14 @@
 	// Single item → no thumbnail strip → solo layout (tighter, centered bottom band).
 	const solo = $derived(items.length <= 1);
 
+	/*
+	 * The strip docks inside Slides so wheel and trackpad swipes over it scroll
+	 * the slides. WebKit ignores `position: sticky` in right-to-left scrollers,
+	 * so RTL keeps the strip in the bottom band instead.
+	 */
+	const lightbox = getLightboxContext();
+	const docked = $derived(lightbox.dir !== 'rtl');
+
 	function toggleSlidesLayout() {
 		const next = snug ? 'bleed' : 'snug';
 		storeSlidesLayout(next);
@@ -93,58 +102,27 @@
 	}
 </script>
 
+{#snippet thumbnailStrip()}
+	<Lightbox.ThumbnailStrip class="lb-thumbnail-strip lb-thumbnail-strip-desktop">
+		<Lightbox.ThumbnailStripTrack aria-label="Photo thumbnails">
+			{#each items as item, i (item.id)}
+				<Lightbox.Thumbnail index={i}>
+					<img src={item.thumb} alt={item.alt} draggable="false" />
+				</Lightbox.Thumbnail>
+			{/each}
+		</Lightbox.ThumbnailStripTrack>
+		<!-- Decorative ring over the active tab; the track scrolls under it. -->
+		<span class="lb-thumbnail-strip-indicator" aria-hidden="true"></span>
+	</Lightbox.ThumbnailStrip>
+{/snippet}
+
 <Lightbox.Portal class="lb-portal">
 	<Lightbox.Backdrop class="lb-backdrop" />
 	<Lightbox.Content
 		aria-label={ariaLabel}
 		class={['lb-content', snug && 'lb-content-snug', solo && 'lb-content-solo']}
 	>
-		<!-- Remount the track when the layout flips: the bleed/snug geometry
-		     (spacers, widths) shouldn't animate between. -->
-		{#key slidesLayout}
-			<!-- The library ships no copy, so the words announcing the carousel
-			     and its slides live here, next to the rest of your UI strings. -->
-			<Lightbox.Slides
-				aria-label="Full-size images"
-				aria-roledescription="carousel"
-				preload={2}
-				class={['lb-slides', snug && 'lb-slides-snug']}
-				style={snug && items.length > 0
-					? `--lb-snug-ratio-start: ${itemAspectRatio(items[0]!)}; --lb-snug-ratio-end: ${itemAspectRatio(items[items.length - 1]!)}`
-					: undefined}
-			>
-				{#each items as item, i (item.id)}
-					<Lightbox.Slide
-						class={['lb-slide', snug && 'lb-slide-snug']}
-						style={snug ? `--lb-snug-ratio: ${itemAspectRatio(item)}` : undefined}
-					>
-						<!-- With the strip the item is a `tabpanel` its thumbnail tab
-						     already names, so only the solo shape needs a name here. -->
-						<Lightbox.Item
-							index={i}
-							itemId={item.id}
-							caption={item.caption ?? item.alt}
-							aria-roledescription="slide"
-							aria-label={solo ? `${i + 1} of ${items.length}` : undefined}
-						>
-							<Lightbox.Zoom maxZoom={6}>
-								<Lightbox.Media class="lb-media" width={item.width} height={item.height}>
-									<img
-										width={item.width}
-										height={item.height}
-										src={item.src}
-										alt={item.alt}
-										loading="eager"
-										draggable="false"
-									/>
-								</Lightbox.Media>
-							</Lightbox.Zoom>
-						</Lightbox.Item>
-					</Lightbox.Slide>
-				{/each}
-			</Lightbox.Slides>
-		{/key}
-
+		<!-- Before Slides so Tab reaches the controls before the docked strip. -->
 		<div class="lb-top-right lb-chrome-gesture-hide">
 			<!-- Layout toggle. User copy: "theater" = bleed (one wide slide),
 			     "peek" = snug (card with neighbours peeking). The icon is a
@@ -213,7 +191,65 @@
 			</Lightbox.Close>
 		</div>
 
-		<div class={['lb-bottom', 'lb-chrome-gesture-hide', solo && 'lb-bottom-solo']}>
+		<!-- Remount the track when the layout flips: the bleed/snug geometry
+		     (spacers, widths) shouldn't animate between. -->
+		{#key slidesLayout}
+			<!-- The library ships no copy, so the words announcing the carousel
+			     and its slides live here, next to the rest of your UI strings. -->
+			<Lightbox.Slides
+				aria-label="Full-size images"
+				aria-roledescription="carousel"
+				preload={2}
+				class={['lb-slides', snug && 'lb-slides-snug']}
+				style={snug && items.length > 0
+					? `--lb-snug-ratio-start: ${itemAspectRatio(items[0]!)}; --lb-snug-ratio-end: ${itemAspectRatio(items[items.length - 1]!)}`
+					: undefined}
+			>
+				{#each items as item, i (item.id)}
+					<Lightbox.Slide
+						class={['lb-slide', snug && 'lb-slide-snug']}
+						style={snug ? `--lb-snug-ratio: ${itemAspectRatio(item)}` : undefined}
+					>
+						<!-- With the strip the item is a `tabpanel` its thumbnail tab
+						     already names, so only the solo shape needs a name here. -->
+						<Lightbox.Item
+							index={i}
+							itemId={item.id}
+							caption={item.caption ?? item.alt}
+							aria-roledescription="slide"
+							aria-label={solo ? `${i + 1} of ${items.length}` : undefined}
+						>
+							<Lightbox.Zoom maxZoom={6}>
+								<Lightbox.Media class="lb-media" width={item.width} height={item.height}>
+									<img
+										width={item.width}
+										height={item.height}
+										src={item.src}
+										alt={item.alt}
+										loading="eager"
+										draggable="false"
+									/>
+								</Lightbox.Media>
+							</Lightbox.Zoom>
+						</Lightbox.Item>
+					</Lightbox.Slide>
+				{/each}
+				{#if docked && !solo}
+					<div class="lb-strip-dock lb-chrome-gesture-hide">
+						{@render thumbnailStrip()}
+					</div>
+				{/if}
+			</Lightbox.Slides>
+		{/key}
+
+		<div
+			class={[
+				'lb-bottom',
+				'lb-chrome-gesture-hide',
+				solo && 'lb-bottom-solo',
+				docked && !solo && 'lb-bottom-docked'
+			]}
+		>
 			<!-- Caption under the media, placard-style. The counter is visible on
 			     mobile where there's no strip to show position; on md+ the strip
 			     covers that, so the counter collapses to sr-only and keeps only
@@ -227,18 +263,8 @@
 					</Lightbox.Counter>
 				{/if}
 			</div>
-			{#if !solo}
-				<Lightbox.ThumbnailStrip class="lb-thumbnail-strip lb-thumbnail-strip-desktop">
-					<Lightbox.ThumbnailStripTrack aria-label="Photo thumbnails">
-						{#each items as item, i (item.id)}
-							<Lightbox.Thumbnail index={i}>
-								<img src={item.thumb} alt={item.alt} draggable="false" />
-							</Lightbox.Thumbnail>
-						{/each}
-					</Lightbox.ThumbnailStripTrack>
-					<!-- Decorative ring over the active tab; the track scrolls under it. -->
-					<span class="lb-thumbnail-strip-indicator" aria-hidden="true"></span>
-				</Lightbox.ThumbnailStrip>
+			{#if !solo && !docked}
+				{@render thumbnailStrip()}
 			{/if}
 		</div>
 	</Lightbox.Content>

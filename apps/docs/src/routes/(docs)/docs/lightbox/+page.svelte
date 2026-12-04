@@ -35,6 +35,11 @@
 			href: pages.viewTransitions.href
 		},
 		{
+			title: 'Large galleries',
+			description: 'VirtualSlides for thousands of photos, virtualized grids, and loading more.',
+			href: pages.largeGalleries.href
+		},
+		{
 			title: 'Gestures',
 			description: 'Pull-to-dismiss, zoom bridge, keyboard, and what wins when.',
 			href: pages.gestures.href

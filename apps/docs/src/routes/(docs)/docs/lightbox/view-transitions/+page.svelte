@@ -17,6 +17,7 @@
 	import morphAspectDo from 'excerpt:excerpts/morph-aspect-do.svelte';
 	import morphAspectDont from 'excerpt:excerpts/morph-aspect-dont.svelte';
 	import morphToClosest from 'excerpt:excerpts/morph-to-closest.svelte';
+	import overflowItemIds from 'excerpt:excerpts/overflow-item-ids.svelte';
 	import scrollTriggerIntoView from 'excerpt:excerpts/scroll-trigger-into-view.svelte';
 	import viewTransitionPreset from 'excerpt:excerpts/view-transition-preset.svelte';
 
@@ -174,6 +175,23 @@
 		<DocsDemo excerpt={morphToClosest}>
 			<MorphToDemos />
 		</DocsDemo>
+		<h3
+			id="overflow-item-ids"
+			class="mt-8 text-sm font-semibold text-neutral-900 dark:text-neutral-100"
+		>
+			Curated grids: <code class="text-xs">overflowItemIds</code>
+		</h3>
+		<p>
+			A +N tile placed after the first photos needs nothing beyond
+			<code class="text-xs">morphTo="closest"</code>: the hidden photos come next in viewer order,
+			so the nearest trigger is the tile. Curated grids are different — an Airbnb-style "Show all
+			photos" layout shows hand-picked photos, not the first N, so
+			<code class="text-xs">closest</code>
+			would land on the wrong tile. List the <code class="text-xs">itemId</code>s the +N tile stands
+			in for on its <DocsLink href={api.trigger}>Trigger</DocsLink>. While one of them is active,
+			the close morph lands on that tile; an item's own trigger always wins.
+		</p>
+		<CodeBlock excerpt={overflowItemIds} />
 	</DocsSection>
 
 	<DocsSection id="scroll-trigger" title={scrollTriggerTitle}>
@@ -204,6 +222,11 @@
 			receives the morph.
 		</p>
 		<CodeBlock excerpt={scrollTriggerIntoView} />
+		<p>
+			Grid virtualized, so the trigger may not be mounted? Add <code class="text-xs">reveal</code> —
+			see
+			<DocsLink href="{pages.largeGalleries.href}#virtual-grid">Large galleries</DocsLink>.
+		</p>
 	</DocsSection>
 
 	<DocsSection id="programmatic" title="Programmatic open">
@@ -365,5 +388,5 @@
 		</p>
 	</DocsSection>
 
-	<DocsPager prev={pages.sveltekitImage} next={pages.gestures} />
+	<DocsPager prev={pages.sveltekitImage} next={pages.largeGalleries} />
 </DocsShell>

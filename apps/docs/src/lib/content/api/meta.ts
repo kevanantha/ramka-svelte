@@ -7,7 +7,12 @@
  */
 
 /** File relative to packages/ramka/src/lib/lightbox/. */
-export type EnumExtract = { enumName: string; file: string };
+export type EnumExtract = {
+	enumName: string;
+	file: string;
+	/** Drop these members, by value (a part that shares an enum but never sets them). */
+	exclude?: string[];
+};
 
 export type ExtractSpec =
 	| {
@@ -131,6 +136,14 @@ export const lightboxApiMeta: ApiPartMeta[] = [
 		attributesFrom: attrs('LightboxSlidesDataAttributes')
 	},
 	{
+		id: 'api-virtual-slides',
+		name: 'VirtualSlides',
+		description:
+			'Slides for very large galleries: only a window of slides around the active one is in the DOM, and two empty spacers stand in for the rest, so the native scroll-snap track keeps its full length, snap positions and scroll offset. Same scroll engine, props and data attributes as Slides. Children is a snippet `(index, itemId)` rendering the Lightbox.Slide for the mounted window. Requires `itemIds` on Root (the whole gallery in viewer order, which also sets the item count). Slides must be uniform and scrollport-wide (`flex: 0 0 100%`); the track `gap` is read from CSS. `ssrSlideShift` is not supported.',
+		extract: props('VirtualSlides', ['class']),
+		attributesFrom: { ...attrs('LightboxSlidesDataAttributes'), exclude: ['data-ssr-shift'] }
+	},
+	{
 		id: 'api-slide',
 		name: 'Slide',
 		description:
@@ -241,6 +254,17 @@ export const documentViewTransitionMeta: ApiPartMeta = {
 
 /** Svelte's equivalent of the original's hooks: context getters from `ramka-svelte`. */
 export const contextsApiMeta: ApiPartMeta[] = [
+	{
+		id: 'api-get-payload',
+		name: 'getLightboxPayload',
+		description:
+			'Payload of the current open (the opening Trigger’s payload, or handle.open(itemId, { payload })), for a viewer rendered as a plain Root child — so one Root can wrap a whole feed. `current` is reactive and changes only when an open brings a new payload, never on navigation, zoom or close. Performance: read it (and getLightboxContext) in the viewer, not in feed rows — a row that reads lightbox state re-runs on every change.',
+		extract: {
+			kind: 'function-return',
+			functionName: 'getLightboxPayload',
+			file: 'lightbox-state.svelte.ts'
+		}
+	},
 	{
 		id: 'api-get-trigger-context',
 		name: 'getLightboxTriggerContext',

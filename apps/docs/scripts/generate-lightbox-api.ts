@@ -210,16 +210,19 @@ function extractEnum(spec: EnumExtract): CssVarRow[] {
 	const src = source(spec.file);
 	const en = src?.getEnum(spec.enumName);
 	if (!en) throw new Error(`Enum ${spec.enumName} not found in ${spec.file}`);
-	return en.getMembers().map((member) => {
+	const exclude = new Set(spec.exclude ?? []);
+	return en.getMembers().flatMap((member) => {
 		const docs = member.getJsDocs();
 		const value = member
 			.getInitializer()
 			?.getText()
 			.replace(/^['"]|['"]$/g, '');
-		const r: CssVarRow = { name: value ?? member.getName(), description: description(docs) };
+		const name = value ?? member.getName();
+		if (exclude.has(name)) return [];
+		const r: CssVarRow = { name, description: description(docs) };
 		const type = tag(docs, 'type');
 		if (type) r.type = type;
-		return r;
+		return [r];
 	});
 }
 

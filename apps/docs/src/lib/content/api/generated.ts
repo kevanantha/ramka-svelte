@@ -254,6 +254,26 @@ export const generatedProps: Record<string, PropRow[]> = {
 			"description": "—"
 		}
 	],
+	"api-virtual-slides": [
+		{
+			"name": "preload",
+			"type": "number",
+			"description": "How many slides on each side of the active one keep their `Lightbox.Item` content mounted. Unlike `Lightbox.Slides`, slide boxes outside this window plus `overscan` aren't mounted at all.",
+			"default": "1"
+		},
+		{
+			"name": "overscan",
+			"type": "number",
+			"description": "Slide boxes kept mounted beyond the `preload` window on each side of the active slide.",
+			"default": "2"
+		},
+		{
+			"name": "children",
+			"type": "Snippet<[index: number, itemId: string]>",
+			"description": "Renders the slide at a collection index: a `Lightbox.Slide` with a `Lightbox.Item` carrying the same `index` and `itemId` inside. Only called for the mounted window.",
+			"required": true
+		}
+	],
 	"api-slide": [],
 	"api-previous": [
 		{
@@ -427,6 +447,13 @@ export const generatedProps: Record<string, PropRow[]> = {
 		}
 	],
 	"api-view-transition-document": [],
+	"api-get-payload": [
+		{
+			"name": "(return)",
+			"type": "{ readonly current: Payload }",
+			"description": "Payload of the current open (the opening Trigger's `payload`, or `handle.open(itemId, { payload })`), for viewer parts rendered inside a `Lightbox.Root` that serves many galleries. `current` is reactive and changes only when an open brings a new payload — never on navigation, zoom or close."
+		}
+	],
 	"api-get-trigger-context": [
 		{
 			"name": "(return)",
@@ -686,6 +713,24 @@ export const generatedAttributes: Record<string, AttrRow[]> = {
 			"description": "Present while the `ssrSlideShift` transform stand-in is applied: from the server render of an open lightbox until the mount effect swaps the real scroll offset in (same commit — the swap never paints). While set, every slide is translated so the active one occupies the scrollport at scroll offset 0, and the scrollport's `overflow-x` is frozen so a pre-hydration swipe can't reveal the empty positions the translated slides vacated."
 		}
 	],
+	"api-virtual-slides": [
+		{
+			"name": "data-ramka-slides",
+			"description": "Always present on the slides scrollport."
+		},
+		{
+			"name": "data-active-index",
+			"description": "Current active index."
+		},
+		{
+			"name": "data-direction",
+			"description": "`forward` or `backward`."
+		},
+		{
+			"name": "data-orientation",
+			"description": "Always `horizontal`."
+		}
+	],
 	"api-slide": [
 		{
 			"name": "data-ramka-slide",
@@ -824,6 +869,7 @@ export const generatedAttributes: Record<string, AttrRow[]> = {
 			"description": "Present during a morph ONLY when the page declares foreign `view-transition-name`s that must be neutralized so they don't ride over the morph. Kept off otherwise: the rule's universal selector makes the attribute flip a full-document style invalidation, which on large DOMs is the dominant cost of starting (and finishing) a morph."
 		}
 	],
+	"api-get-payload": [],
 	"api-get-trigger-context": [],
 	"api-get-item-context": [],
 	"api-get-zoom-context": [],
@@ -873,6 +919,7 @@ export const generatedCssVariables: Record<string, CssVarRow[]> = {
 	"api-item": [],
 	"api-media": [],
 	"api-slides": [],
+	"api-virtual-slides": [],
 	"api-slide": [],
 	"api-previous": [],
 	"api-next": [],
@@ -917,6 +964,7 @@ export const generatedCssVariables: Record<string, CssVarRow[]> = {
 			"description": "Easing for the root snapshot cross-fade (`::view-transition-old/new(root)`). Written by the library from the `viewTransition` preset, like `--lightbox-vt-duration` (during a morph on `documentElement`, always on the Portal host). A good default for skin backdrop/content fades."
 		}
 	],
+	"api-get-payload": [],
 	"api-get-trigger-context": [],
 	"api-get-item-context": [],
 	"api-get-zoom-context": [],

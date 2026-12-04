@@ -31,6 +31,7 @@ const baseNavSections: NavSection[] = [
 			lightboxDocsPages.composition,
 			lightboxDocsPages.sveltekitImage,
 			lightboxDocsPages.viewTransitions,
+			lightboxDocsPages.largeGalleries,
 			lightboxDocsPages.gestures,
 			lightboxDocsPages.zoom,
 			lightboxDocsPages.rtl,

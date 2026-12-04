@@ -34,6 +34,7 @@
 			label: 'Layout',
 			links: [
 				{ href: api.slides, title: 'Slides' },
+				{ href: api.virtualSlides, title: 'VirtualSlides' },
 				{ href: api.slide, title: 'Slide' }
 			]
 		},
