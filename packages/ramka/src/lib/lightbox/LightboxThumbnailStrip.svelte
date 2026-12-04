@@ -386,14 +386,56 @@
 	// mirror, and re-arms the timeline once zoom rests. A flip during a scrub
 	// is a no-op (refresh guards on the scrub hold); the scrub's own release
 	// re-runs `startLinkAnimation`, which reads the same flag.
+	//
+	// Unzoom waits for the scroll range to shrink back before re-arming:
+	// WebKit keeps the zoomed media's overflow in `scrollWidth` for a few
+	// frames after the transform lands at rest, and a timeline armed in that
+	// window maps the last slide short of progress 1 (the strip visibly
+	// drifts, then snaps). The clamped JS mirror holds the track meanwhile.
 	$effect(() => {
 		const dialog = lightbox.dialogElement;
 		if (!dialog || typeof MutationObserver !== 'function') return;
-		const sync = () => {
-			const next = dialog.hasAttribute(LightboxContentDataAttributes.zoomed);
-			if (next === zoomed) return;
-			zoomed = next;
+
+		let baseline: { scrollWidth: number; clientWidth: number } | null = null;
+		let settleRaf = 0;
+		const cancelSettle = () => {
+			if (settleRaf !== 0) cancelAnimationFrame(settleRaf);
+			settleRaf = 0;
+		};
+		const unzoom = () => {
+			cancelSettle();
+			baseline = null;
+			zoomed = false;
 			reattach?.();
+		};
+
+		const sync = () => {
+			if (dialog.hasAttribute(LightboxContentDataAttributes.zoomed)) {
+				cancelSettle();
+				if (zoomed) return;
+				const slides = lightbox.slidesViewport;
+				baseline = slides
+					? { scrollWidth: slides.scrollWidth, clientWidth: slides.clientWidth }
+					: null;
+				zoomed = true;
+				reattach?.();
+				return;
+			}
+			if (!zoomed || settleRaf !== 0) return;
+			const start = performance.now();
+			const waitForRange = () => {
+				settleRaf = 0;
+				const slides = lightbox.slidesViewport;
+				const settled =
+					!slides ||
+					!baseline ||
+					slides.clientWidth !== baseline.clientWidth ||
+					slides.scrollWidth <= baseline.scrollWidth ||
+					performance.now() - start > 1000;
+				if (settled) unzoom();
+				else settleRaf = requestAnimationFrame(waitForRange);
+			};
+			waitForRange();
 		};
 		// Covers a strip mounted mid-zoom.
 		untrack(sync);
@@ -404,6 +446,7 @@
 		});
 		return () => {
 			observer.disconnect();
+			cancelSettle();
 			zoomed = false;
 		};
 	});
