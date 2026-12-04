@@ -31,11 +31,11 @@ export interface LightboxHandle<Payload = unknown> {
 	 *
 	 * Call from an event handler or effect, not while rendering.
 	 */
-	open: (itemId?: string, options?: LightboxHandleOpenOptions<Payload>) => void;
+	open(itemId?: string, options?: LightboxHandleOpenOptions<Payload>): void;
 	/** Close the lightbox. */
-	close: () => void;
+	close(): void;
 	/** Navigate to the mounted `Lightbox.Item` with this `itemId` (source: `imperative`). Does not open. */
-	goTo: (itemId: string) => void;
+	goTo(itemId: string): void;
 	/** Whether the bound Root is currently open. Reactive. */
 	readonly isOpen: boolean;
 }

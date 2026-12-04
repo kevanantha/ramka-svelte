@@ -122,7 +122,7 @@
 		onfocus,
 		onpointerdown,
 		...rest
-	}: LightboxTriggerAllProps<Payload> = $props();
+	}: LightboxTriggerProps<Payload> = $props();
 
 	// Triggers never write the Root's index maps: the Root joins them to items
 	// by `itemId`, through its host — reached via `handle`, or the enclosing
