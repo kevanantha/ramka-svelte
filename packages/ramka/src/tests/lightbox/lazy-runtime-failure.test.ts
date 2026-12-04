@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { resetVtTouchGuardForTesting } from '../../lib/lightbox/vt-touch-guard';
+import { resetVtInputGuardForTesting } from '../../lib/lightbox/vt-input-guard';
 import EngineLightbox from './fixtures/engines/EngineLightbox.svelte';
 import { act, fireEvent, render, screen, waitFor } from './test-utils';
 
@@ -61,7 +61,7 @@ afterEach(() => {
 	delete (document as unknown as Record<string, unknown>).startViewTransition;
 	document.documentElement.removeAttribute('data-ramka-view-transition');
 	vi.restoreAllMocks();
-	resetVtTouchGuardForTesting();
+	resetVtInputGuardForTesting();
 });
 
 describe('a lazy engine chunk that fails to load', () => {

@@ -14,14 +14,20 @@
 		withButtons = false,
 		zoomRef,
 		observedIndex = 0,
-		itemCount = 8
+		itemCount = 8,
+		refuseClose = false
 	}: {
 		withZoom?: boolean;
 		withButtons?: boolean;
 		zoomRef?: { current: LightboxZoomState | null };
 		observedIndex?: number;
 		itemCount?: number;
+		refuseClose?: boolean;
 	} = $props();
+
+	// React: `defaultOpen`, or `open` with a no-op `onOpenChange` when
+	// `refuseClose`. Here a bound `open` that ignores a refused write.
+	let open = $state(true);
 
 	function observe(index: number, state: LightboxZoomState) {
 		return () => {
@@ -34,7 +40,15 @@
 	}
 </script>
 
-<Lightbox.Root open value={0}>
+<Lightbox.Root
+	bind:open={
+		() => refuseClose || open,
+		(next) => {
+			if (!refuseClose) open = next;
+		}
+	}
+	value={0}
+>
 	{#each { length: itemCount }, i (i)}
 		<Lightbox.Trigger index={i}>Trigger {i}</Lightbox.Trigger>
 	{/each}

@@ -17,6 +17,7 @@ import {
 	wheelAxis
 } from './pull-math';
 import { LightboxContentCssVars } from './lightbox-css-vars';
+import { LightboxSlidesDataAttributes } from './lightbox-data-attributes';
 
 const DIRECTION_LOCK_DISTANCE = 6;
 const DISMISS_DISTANCE = 100;
@@ -38,6 +39,10 @@ const VELOCITY_SAMPLES = 5;
 // Trackpad: a two-finger swipe is a stream of pixel-mode wheel events with no
 // end event, so the gesture ends after this idle gap.
 const WHEEL_IDLE_END = 90;
+// Wheel silence that ends a stream: in-gesture and momentum events arrive a
+// frame apart (~8–33ms, 30Hz included); fingers lifting and landing again
+// take longer.
+const WHEEL_STREAM_GAP = 50;
 // A single mouse-wheel notch can exceed the dismiss distance; trackpads emit
 // many small events per swipe.
 const MIN_WHEEL_EVENTS = 3;
@@ -105,6 +110,13 @@ export interface PullToDismissHost {
 	readonly stage: HTMLElement | null;
 	/** True while a `Lightbox.Slides` swipe or fling is in flight. */
 	readonly navigationLocked: boolean;
+	/**
+	 * The `Lightbox.Slides` scroller. A trackpad pull makes it user-unscrollable
+	 * until the gesture (and its momentum tail) ends: wheel events stay passive,
+	 * so their sideways component would otherwise scroll the gallery in engines
+	 * that don't latch the gesture to Content (Safari, Firefox).
+	 */
+	readonly slidesViewport: HTMLElement | null;
 	getZoom(): number;
 	close(): void;
 }
@@ -137,12 +149,40 @@ export function pullToDismiss(host: PullToDismissHost): Attachment<HTMLElement> 
 		// A committed wheel dismiss ignores its momentum tail, so the tail can't
 		// restart a pull and reset the item mid-close.
 		let wheelDismissed = false;
-		// Same latch after a snap-back, released by its own idle timer.
+		// Same latch after a snap-back: the gesture's stream, still flowing when
+		// the pull resolved (momentum, a sideways flick's tail), can't restart a
+		// pull mid-snap-back. Cleared once that stream stops.
 		let wheelTail = false;
-		// This wheel sequence was claimed by a Slides scroll.
+		// This wheel sequence was claimed by a Slides scroll. Outlives
+		// `scrollend` until the stream itself stops.
 		let wheelLockedByScroll = false;
+		// Time of the previous wheel event; a gap marks a new trackpad gesture.
+		let lastWheelTime = 0;
+		// The Slides scroller a trackpad pull locked, with the inline `overflow-x`
+		// to restore. Restored verbatim: Svelte won't re-apply its own value.
+		let slidesLock: { viewport: HTMLElement; overflowX: string } | null = null;
 
 		const surfaces = () => [el, host.backdrop];
+
+		function lockSlidesScroll() {
+			const viewport = host.slidesViewport;
+			// The SSR stand-in (`overflow-x: clip`) isn't user-scrollable anyway.
+			if (slidesLock || !viewport || viewport.hasAttribute(LightboxSlidesDataAttributes.ssrShift)) {
+				return;
+			}
+			slidesLock = { viewport, overflowX: viewport.style.overflowX };
+			// `hidden` keeps scrollLeft and programmatic scrolling; only user scroll stops.
+			viewport.style.overflowX = 'hidden';
+		}
+
+		function unlockSlidesScroll() {
+			const lock = slidesLock;
+			if (!lock) return;
+			slidesLock = null;
+			// Svelte may have written a new value mid-lock; it wins.
+			if (lock.viewport.style.overflowX === 'hidden')
+				lock.viewport.style.overflowX = lock.overflowX;
+		}
 
 		function endPointer() {
 			pointerId = null;
@@ -277,6 +317,7 @@ export function pullToDismiss(host: PullToDismissHost): Attachment<HTMLElement> 
 		function resetDismissState() {
 			wheelDismissed = false;
 			wheelTail = false;
+			unlockSlidesScroll();
 			if (dismissedTarget) {
 				dismissedTarget.style.transform = '';
 				dismissedTarget = null;
@@ -411,13 +452,33 @@ export function pullToDismiss(host: PullToDismissHost): Attachment<HTMLElement> 
 			wheelIdle = setTimeout(() => finishWheel(false), WHEEL_IDLE_END);
 		}
 
-		/** Swallow a resolved pull's momentum tail until a real idle gap. */
+		/**
+		 * Swallow a resolved pull's momentum tail. Released as soon as the stream
+		 * stops, before fingers can land again: the browser picks a gesture's
+		 * scroller at its start, and a still-locked Slides would lose the next
+		 * swipe to Content.
+		 */
 		function armWheelTail() {
 			wheelTail = true;
 			clearWheelIdle();
 			wheelIdle = setTimeout(() => {
 				wheelTail = false;
 				wheelIdle = null;
+				unlockSlidesScroll();
+			}, WHEEL_STREAM_GAP);
+		}
+
+		/**
+		 * After a dismiss, release the Slides lock once the momentum stops. The
+		 * close may be refused (a bound `open`), and a lock held until the next
+		 * open would leave the gallery unswipeable.
+		 */
+		function scheduleSlidesUnlock() {
+			if (!slidesLock) return;
+			clearWheelIdle();
+			wheelIdle = setTimeout(() => {
+				wheelIdle = null;
+				unlockSlidesScroll();
 			}, WHEEL_IDLE_END);
 		}
 
@@ -428,11 +489,14 @@ export function pullToDismiss(host: PullToDismissHost): Attachment<HTMLElement> 
 			resetWheel();
 			if (!wasVertical) return;
 			if ((dismissNow || Math.abs(pulledY) >= DISMISS_DISTANCE) && count >= MIN_WHEEL_EVENTS) {
-				// The wheel listener never cancels events, so the browser keeps the
-				// whole stream (momentum included) latched to Content's contained
-				// scroll chain and off the page; the latch only stops a restart.
+				// The latch only stops a restart. The wheel listener never cancels
+				// events, so the browser latched this gesture to Content's contained
+				// scroll chain, which keeps the stream off the page while Content is
+				// mounted. Safari drops that latch when the lightbox unmounts; the
+				// close morph's input guard swallows the rest (see vt-input-guard.ts).
 				wheelDismissed = true;
 				dismiss();
+				scheduleSlidesUnlock();
 			} else {
 				armWheelTail();
 				snapBack();
@@ -440,7 +504,12 @@ export function pullToDismiss(host: PullToDismissHost): Attachment<HTMLElement> 
 		}
 
 		function handleWheel(event: WheelEvent) {
-			if (wheelDismissed) return;
+			const wheelGap = event.timeStamp - lastWheelTime;
+			lastWheelTime = event.timeStamp;
+			if (wheelDismissed) {
+				scheduleSlidesUnlock();
+				return;
+			}
 			// Pixel-mode deltas are precision devices; line/page mode is a mouse wheel.
 			if (event.deltaMode !== 0) return;
 			if (zoomBusy()) return;
@@ -463,7 +532,14 @@ export function pullToDismiss(host: PullToDismissHost): Attachment<HTMLElement> 
 				scheduleWheelIdle();
 				return;
 			}
+			// `scrollend` has fired, but the gallery's stream may not have: snap
+			// settles while momentum still flows, and a vertical event in it would
+			// pull with no fingers down. Only a new gesture is free to pull.
 			if (wheelLockedByScroll) {
+				if (wheelGap < WHEEL_STREAM_GAP) {
+					scheduleWheelIdle();
+					return;
+				}
 				wheelLockedByScroll = false;
 				wheelDir = 'none';
 			}
@@ -481,6 +557,8 @@ export function pullToDismiss(host: PullToDismissHost): Attachment<HTMLElement> 
 				cancelSnapBack();
 				dragTarget = nextTarget;
 				wheelDir = 'vertical';
+				// Stays locked until the gesture's momentum tail stops.
+				lockSlidesScroll();
 				wheelPullX = 0;
 				wheelPullY = 0;
 				wheelCount = 0;
@@ -521,7 +599,7 @@ export function pullToDismiss(host: PullToDismissHost): Attachment<HTMLElement> 
 		el.addEventListener('touchmove', handleTouchMove, { passive: false });
 		// Passive on purpose: cancelling a wheel event would forfeit the browser's
 		// latch of the gesture to Content's contained scroll chain, and the
-		// leftover momentum would scroll the page behind the closing viewer.
+		// leftover momentum would scroll the page behind the lightbox.
 		el.addEventListener('wheel', handleWheel, { passive: true });
 
 		return () => {
@@ -531,7 +609,8 @@ export function pullToDismiss(host: PullToDismissHost): Attachment<HTMLElement> 
 			el.removeEventListener('pointercancel', handlePointerCancel);
 			el.removeEventListener('touchmove', handleTouchMove);
 			el.removeEventListener('wheel', handleWheel);
-			clearWheelIdle();
+			resetWheel();
+			unlockSlidesScroll();
 			animation?.cancel();
 			animation = null;
 			clearTransform();

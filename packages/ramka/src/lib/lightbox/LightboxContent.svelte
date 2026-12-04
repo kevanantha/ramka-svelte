@@ -201,6 +201,9 @@
 		get navigationLocked() {
 			return lightbox.navigationLocked;
 		},
+		get slidesViewport() {
+			return lightbox.slidesViewport;
+		},
 		getZoom: () => lightbox.activeZoom?.getZoom() ?? 1,
 		// A touch gesture: return focus to the trigger without a focus ring.
 		close: () => lightbox.setOpen(false, { focusVisible: false })
