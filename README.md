@@ -18,7 +18,7 @@ Requires Svelte 5.40 or later.
 
 ## Status
 
-Every part on [ramka.dev](https://ramka.dev) is ported, up to ramka 0.1.0, and so is every guide, preset and example from before 0.1.0. The large-galleries guide and the shared-lightbox, shareable-albums and curated-grid examples that 0.1.0 added are not ported yet. The docs site at [ramka-svelte.vercel.app](https://ramka-svelte.vercel.app) is the Svelte version of it. ramka's own test suites are ported with the original titles and assertions: 923 vitest cases, and 115 Playwright cases on the original's five projects (desktop Chromium, WebKit and Firefox, plus emulated Pixel 7 and iPhone 15).
+Every part, guide, preset and example on [ramka.dev](https://ramka.dev) is ported, up to ramka 0.1.0, and the docs site at [ramka-svelte.vercel.app](https://ramka-svelte.vercel.app) is the Svelte version of it. ramka's own test suites are ported with the original titles and assertions: 923 vitest cases, and 115 Playwright cases on the original's five projects (desktop Chromium, WebKit and Firefox, plus emulated Pixel 7 and iPhone 15).
 
 What's in the box:
 
