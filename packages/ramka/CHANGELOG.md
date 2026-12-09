@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1
+
+### Fixed
+
+- Opening `Lightbox.Slides` takes time linear in the gallery size again. Each `Lightbox.Item` registering its `itemId` re-checked every Trigger and Item on the page, so opening 1,500 items took about 15 s on a throttled phone. It now takes under 2 s.
+- `Lightbox.VirtualSlides` steps that move the mounted window no longer re-render every Trigger, which made them slower than `Lightbox.Slides` on a page with many Triggers.
+
 ## 0.2.0
 
 Follows [ramka](https://github.com/arturbien/ramka) 0.1.0 (`de54cac`). Bugs in the original are fixed rather than copied.
