@@ -71,6 +71,7 @@ This release follows ramka 0.1.0, which addresses items by id instead of positio
 
 - `Lightbox.Trigger index={i}` to `itemId={item.id}`, and give every `Lightbox.Item` the same `itemId` next to its `index`.
 - `value` / `bind:value` is now the active item's `itemId` (a string), and `onValueChange(itemId, { index, source })` replaces `onValueChange(index, { source })`.
+- `onValueChange` fires only when the active item changes. Opening the item that is already active no longer calls it: the first item, before anything else has been viewed, or the item the viewer was closed on. `bind:value` is left as it was too. To act on every open, handle the Trigger's `onclick`, which knows its `itemId`.
 - Root `count` is now `itemIds`: the gallery's ids in viewer order.
 - `handle.open(index, { triggerId })` and `handle.goTo(index)` are now `handle.open(itemId, { payload })` and `handle.goTo(itemId)`. Triggers no longer need an `id` to be found.
 - `data-popup-open`, `aria-expanded` and `aria-controls` are on the Trigger that opened the lightbox only. Use `data-active` for the one showing the current item.

@@ -9,7 +9,7 @@ Follows [ramka](https://github.com/arturbien/ramka) 0.1.0 (`de54cac`). Bugs in t
 Items are addressed by id instead of position:
 
 - `Lightbox.Trigger` takes `itemId` instead of `index`, and every `Lightbox.Item` takes the same `itemId` next to its `index`.
-- `value` / `bind:value` is the active item's `itemId` (a string). `onValueChange(itemId, { index, source })` replaces `onValueChange(index, { source })`, and it fires only when the active item changes, not when the same item moves to a new index.
+- `value` / `bind:value` is the active item's `itemId` (a string). `onValueChange(itemId, { index, source })` replaces `onValueChange(index, { source })`, and it fires only when the active item changes, not when the same item moves to a new index. Opening the item that is already active (the first item before anything else was viewed, or the one the viewer closed on) doesn't call it.
 - Root `count` is now `itemIds`: the gallery's ids in viewer order.
 - `handle.open(index, { triggerId })` and `handle.goTo(index)` are now `handle.open(itemId, { payload })` and `handle.goTo(itemId)`. A Trigger no longer needs an `id` to be found.
 - `data-popup-open`, `aria-expanded` and `aria-controls` are on the Trigger that opened the lightbox only. Use `data-active` for the one showing the current item.
