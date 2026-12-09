@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2
+
+### Fixed
+
+- Arrow keys, Previous / Next and swipes no longer rerun every `Lightbox.Trigger`, `Lightbox.Item` and `Lightbox.Thumbnail` on the page: only the parts whose state changed rerun. With 1,500 photos on a throttled phone, `Lightbox.Slides` steps drop from about 250 ms to about 160 ms and `Lightbox.VirtualSlides` steps from about 165 ms to about 120 ms, and step time no longer grows with the gallery size.
+
 ## 0.2.1
 
 ### Fixed
