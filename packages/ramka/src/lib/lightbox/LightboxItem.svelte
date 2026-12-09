@@ -81,14 +81,12 @@
 	// While an open by `itemId` is still resolving, `activeIndex` is the
 	// previous one: render as inactive and outside the preload window, so the
 	// stale index mounts no slide content.
-	const active = $derived(!lightbox.resolvingOpen && index === lightbox.activeIndex);
+	const active = $derived(!lightbox.resolvingOpen && lightbox.isActiveIndex(index));
 	/** Inside Slides, only the active item ± `preload` neighbors render. */
 	const visible = $derived.by(() => {
 		if (lightbox.resolvingOpen) return false;
-		const linear = Math.abs(index - lightbox.activeIndex);
-		const count = lightbox.itemCount;
-		const distance = lightbox.loop && count > 0 ? Math.min(linear, count - linear) : linear;
-		return distance <= slides.preload;
+		const preload = slides.preload;
+		return preload === Infinity || lightbox.distanceFromActive(index, preload) <= preload;
 	});
 
 	let imageNode = $state.raw<HTMLImageElement | null>(null);

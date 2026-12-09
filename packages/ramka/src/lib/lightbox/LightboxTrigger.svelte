@@ -174,8 +174,8 @@
 		if (resolved < 0) return 0;
 		const el = element;
 		return (
-			(host.activeIndex === resolved ? ACTIVE_BIT : 0) |
-			(el && host.morphTargetElement === el ? MORPH_TARGET_BIT : 0) |
+			(host.isActiveIndex(resolved) ? ACTIVE_BIT : 0) |
+			(el && host.isMorphTarget(el) ? MORPH_TARGET_BIT : 0) |
 			(el && host.openingElement === el ? OPEN_BIT : 0)
 		);
 	});

@@ -1031,6 +1031,48 @@ describe('keyed triggers: dev warnings and notification cost', () => {
 		expect(large / small).toBeLessThan(8);
 	});
 
+	// Not in ramka's suite. Every Trigger, Item and Thumbnail read the active
+	// index, so each step reran all of them: an arrow step cost time linear in
+	// the gallery size. Now only the parts whose state changed rerun.
+	it('a step takes the same time in a large gallery as in a small one', () => {
+		const stepMs = (count: number, loop = false) => {
+			render(Gallery, {
+				root: { viewTransition: false, open: true, value: String(count >> 1), loop },
+				triggers: count,
+				items: count
+			});
+			const content = document.querySelector('[data-ramka-content]')!;
+			const press = (key: string) =>
+				act(() => {
+					fireEvent.keyDown(content, { key });
+					flushRaf();
+				});
+			press('ArrowRight');
+			const start = performance.now();
+			for (let i = 0; i < 10; i += 1) press('ArrowRight');
+			const elapsed = performance.now() - start;
+			const mounted = () =>
+				Array.from(document.querySelectorAll('[data-ramka-item]'), (item) =>
+					Number(item.getAttribute('data-index'))
+				).sort((a, b) => a - b);
+			const active = (count >> 1) + 11;
+			expect(mounted()).toEqual([active - 1, active, active + 1]);
+			expect(screen.getByTestId(`trigger-${active}`)).toHaveAttribute('data-active');
+			expect(screen.getByTestId(`trigger-${active - 1}`)).not.toHaveAttribute('data-active');
+			if (loop) {
+				press('Home');
+				press('ArrowLeft');
+				expect(mounted()).toEqual([0, count - 2, count - 1]);
+			}
+			cleanup();
+			return elapsed;
+		};
+		stepMs(50, true);
+		const small = Math.min(stepMs(200), stepMs(200));
+		const large = Math.min(stepMs(800), stepMs(800));
+		expect(large / small).toBeLessThan(2);
+	});
+
 	it('mounting triggers notifies no one that does not look them up, closed or open', async () => {
 		const handle = createHandle<Payload>();
 		const many = Array.from({ length: 50 }, (_, m) => ({

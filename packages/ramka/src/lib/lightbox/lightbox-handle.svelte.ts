@@ -74,8 +74,13 @@ export interface LightboxHandleHost {
 	getItemIndex: (itemId: string) => number;
 	/** Trigger element that opened the lightbox, if any. */
 	readonly openingElement: HTMLElement | null;
-	/** Trigger element the close morph will land on right now, if any. */
-	readonly morphTargetElement: HTMLElement | null;
+	/**
+	 * Whether `index` is the active index. A reaction reading it reruns only
+	 * when its own answer changes, not on every navigation.
+	 */
+	isActiveIndex: (index: number) => boolean;
+	/** Whether the close morph would land on `element` right now; reruns readers like `isActiveIndex`. */
+	isMorphTarget: (element: HTMLElement) => boolean;
 	/** DOM id of the dialog, for `aria-controls`. */
 	readonly contentId: string;
 	syncTrigger: (reg: LightboxHandleTriggerRegistration) => void;

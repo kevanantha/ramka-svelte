@@ -26,7 +26,7 @@
 	// Inside a ThumbnailStrip, selection goes through the strip so taps can
 	// scrub the linked track; elsewhere a click sets the index directly.
 	const strip = getLightboxThumbnailStripContextOptional();
-	const active = $derived(lightbox.activeIndex === index);
+	const active = $derived(lightbox.isActiveIndex(index));
 
 	$effect(() => {
 		const node = ref;

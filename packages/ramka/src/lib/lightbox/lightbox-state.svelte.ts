@@ -23,6 +23,7 @@
 import { createContext, flushSync, tick, untrack, type Snippet } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { DEV } from 'esm-env';
+import { KeyedNotifier } from './keyed-notifier.svelte';
 
 import {
 	getMorphRuntimeSync,
@@ -445,6 +446,31 @@ export class LightboxState {
 			);
 		});
 
+		// Per-item readers (see `isActiveIndex`): rerun the ones whose answer
+		// changed. Pre effects run before the parts' template effects.
+		let notifiedIndex = untrack(() => this.activeIndex);
+		$effect.pre(() => {
+			const index = this.activeIndex;
+			if (index === notifiedIndex) return;
+			const previous = notifiedIndex;
+			notifiedIndex = index;
+			untrack(() => {
+				this.#notifyIndexesAround(previous);
+				this.#notifyIndexesAround(index);
+			});
+		});
+		let notifiedTarget = untrack(() => this.#closeTriggerElement);
+		$effect.pre(() => {
+			const target = this.#closeTriggerElement;
+			if (target === notifiedTarget) return;
+			const previous = notifiedTarget;
+			notifiedTarget = target;
+			untrack(() => {
+				if (previous) this.#morphTargetReaders.notify(previous);
+				if (target) this.#morphTargetReaders.notify(target);
+			});
+		});
+
 		// A `reveal` requested while open is superseded by the next navigation,
 		// the close, or unmount.
 		$effect(() => {
@@ -737,6 +763,46 @@ export class LightboxState {
 	 */
 	#closeTriggerElement = $derived.by(() => (this.open ? this.resolveCloseTriggerElement() : null));
 
+	// ── Per-item reads of the active index ───────────────────────────────────
+	// Triggers, Items and Thumbnails exist once per photo. Reading
+	// `activeIndex` directly would rerun all of them on every step, so they
+	// read through these and rerun only when their own answer changes: the
+	// slides entering or leaving the preload window, the old and new active
+	// item, the old and new close-morph trigger.
+	readonly #indexReaders = new KeyedNotifier<number>();
+	readonly #morphTargetReaders = new KeyedNotifier<HTMLElement>();
+	/** The widest preload any reader asked about, so a step notifies every window edge. */
+	#readRadius = 0;
+
+	isActiveIndex(index: number): boolean {
+		this.#indexReaders.track(index);
+		return untrack(() => this.activeIndex) === index;
+	}
+
+	/** Distance from the active index, wrapped when looping. */
+	distanceFromActive(index: number, preload: number): number {
+		if (preload > this.#readRadius && Number.isFinite(preload)) this.#readRadius = preload;
+		this.#indexReaders.track(index);
+		const count = this.itemCount;
+		const linear = Math.abs(index - untrack(() => this.activeIndex));
+		return this.loop && count > 0 ? Math.min(linear, count - linear) : linear;
+	}
+
+	isMorphTarget(element: HTMLElement): boolean {
+		this.#morphTargetReaders.track(element);
+		return untrack(() => this.#closeTriggerElement) === element;
+	}
+
+	#notifyIndexesAround(index: number): void {
+		const count = untrack(() => this.itemCount);
+		for (let d = -this.#readRadius; d <= this.#readRadius; d += 1) {
+			const at = index + d;
+			this.#indexReaders.notify(at);
+			if (count > 0 && (at < 0 || at >= count))
+				this.#indexReaders.notify(((at % count) + count) % count);
+		}
+	}
+
 	// ── Navigation ───────────────────────────────────────────────────────────
 
 	/**
@@ -944,9 +1010,8 @@ export class LightboxState {
 			get openingElement() {
 				return state.openingTriggerElement;
 			},
-			get morphTargetElement() {
-				return state.#closeTriggerElement;
-			},
+			isActiveIndex: (index) => state.isActiveIndex(index),
+			isMorphTarget: (element) => state.isMorphTarget(element),
 			get contentId() {
 				return `${state.baseId}-content`;
 			},

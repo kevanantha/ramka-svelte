@@ -6,7 +6,8 @@
   with the CPU throttled to see what a phone sees.
 
   `?count=` sets the gallery size, `?virtual` switches to VirtualSlides,
-  `?no-ids` leaves `itemIds` off Root and `?no-vt` opens without the morph.
+  `?no-ids` leaves `itemIds` off Root, `?no-vt` opens without the morph,
+  `?no-scroll` drops the `onChange` scroll and `?eager` loads every thumbnail.
 -->
 <script lang="ts">
 	import * as Lightbox from 'ramka-svelte/lightbox';
@@ -18,6 +19,8 @@
 	// Plain Slides also work without `itemIds` (the registry is then the only map).
 	const listIds = $derived(virtual || !page.url.searchParams.has('no-ids'));
 	const viewTransition = $derived(!page.url.searchParams.has('no-vt'));
+	const scrollOnChange = $derived(!page.url.searchParams.has('no-scroll'));
+	const lazyThumbs = $derived(!page.url.searchParams.has('eager'));
 
 	const photos = $derived(
 		Array.from({ length: count }, (_, i) => {
@@ -58,7 +61,7 @@
 		bind:value
 		awaitImageDecode={false}
 		scrollTriggerIntoView={[
-			{ type: 'onChange', behavior: 'instant' },
+			...(scrollOnChange ? [{ type: 'onChange' as const, behavior: 'instant' as const }] : []),
 			{ type: 'onOpenComplete', behavior: 'instant' }
 		]}
 	>
@@ -75,7 +78,7 @@
 							{@attach image}
 							src={photo.thumb}
 							alt=""
-							loading="lazy"
+							loading={lazyThumbs ? 'lazy' : 'eager'}
 							class="h-full w-full object-cover"
 						/>
 					{/snippet}
