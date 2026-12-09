@@ -7,6 +7,7 @@ import { getLightboxPayload } from '../../lib';
 import * as Lightbox from '../../lib/lightbox';
 import { createHandle, type LightboxHandle, type LightboxTriggerProps } from '../../lib/lightbox';
 import { resetVtInputGuardForTesting } from '../../lib/lightbox/vt-input-guard';
+import Gallery from './fixtures/Gallery.svelte';
 import DuplicateItems from './fixtures/keyed/DuplicateItems.svelte';
 import KeyedFeed from './fixtures/keyed/KeyedFeed.svelte';
 import LooseTrigger from './fixtures/keyed/LooseTrigger.svelte';
@@ -1010,7 +1011,27 @@ describe('keyed triggers: dev warnings and notification cost', () => {
 		expect(handle.isOpen).toBe(false);
 	});
 
-	it('mounting triggers while closed notifies no one; while open, one commit notifies once', async () => {
+	// Not in ramka's suite. Each Item's registration used to notify every
+	// Trigger and Item, so opening n items cost n²: 1,500 took 13 s on a
+	// throttled phone (issue #4). Quadratic growth makes 4× the items ~16×
+	// slower; linear, ~4×.
+	it('opening a gallery takes time linear in its size', () => {
+		const openMs = (count: number) => {
+			render(Gallery, { root: { viewTransition: false }, triggers: count, items: count });
+			const start = performance.now();
+			act(() => fireEvent.click(screen.getByTestId(`trigger-${count >> 1}`)));
+			const elapsed = performance.now() - start;
+			expect(document.querySelectorAll('[data-ramka-slide]')).toHaveLength(count);
+			cleanup();
+			return elapsed;
+		};
+		openMs(50);
+		const small = Math.min(openMs(200), openMs(200));
+		const large = Math.min(openMs(800), openMs(800));
+		expect(large / small).toBeLessThan(8);
+	});
+
+	it('mounting triggers notifies no one that does not look them up, closed or open', async () => {
 		const handle = createHandle<Payload>();
 		const many = Array.from({ length: 50 }, (_, m) => ({
 			id: `n${m}`,
@@ -1045,7 +1066,7 @@ describe('keyed triggers: dev warnings and notification cost', () => {
 			showMany(true);
 			await Promise.resolve();
 		});
-		expect(notify).toHaveBeenCalledOnce();
+		expect(notify).not.toHaveBeenCalled();
 		unsubscribe();
 	});
 });

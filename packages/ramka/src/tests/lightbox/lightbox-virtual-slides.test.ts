@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHandle } from '../../lib/lightbox';
 import type { TextDirection } from '../../lib/lightbox/lightbox-direction';
 import VirtualGallery from './fixtures/virtual-slides/VirtualGallery.svelte';
+import { subscribeLightboxHandle } from './fixtures/keyed/keyed-state.svelte';
 import {
 	SLIDE_TEST_WIDTH as WIDTH,
 	endScroll,
@@ -243,6 +244,26 @@ describe('Lightbox.VirtualSlides', () => {
 		});
 		expect(screen.getByTestId('trigger-photo-900')).toHaveAttribute('data-active');
 		expect(screen.getByTestId('trigger-photo-900')).not.toHaveAttribute('data-popup-open');
+	});
+
+	// Not in ramka's suite. Every Trigger of the page reads the item registry
+	// while open, so a window shift that notified them re-rendered all of them
+	// (the issue #4 steps that took ~790 ms on a 1,500-photo page).
+	it('shifts the window without re-rendering triggers', () => {
+		const handle = createHandle();
+		render(VirtualGallery, { ids: IDS, defaultValue: 'photo-500', handle, triggers: ['photo-0'] });
+		setupViewport();
+		const notify = vi.fn();
+		const unsubscribe = subscribeLightboxHandle(handle, notify);
+		for (let i = 0; i < 3; i += 1) {
+			act(() => {
+				fireEvent.click(screen.getByTestId('next'));
+				flushRaf();
+			});
+		}
+		expect(mountedSlideIndexes()).toEqual([500, 501, 502, 503, 504, 505, 506]);
+		expect(notify).not.toHaveBeenCalled();
+		unsubscribe();
 	});
 
 	it('warns without itemIds on Root', () => {

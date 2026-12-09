@@ -236,10 +236,16 @@ export class LightboxState {
 	readonly #itemIndexById = new Map<string, number>();
 	readonly #itemIdByIndex = new Map<number, string>();
 	/**
-	 * Bumped by every item and trigger registration. The registries are plain
-	 * Maps read at event time; whatever derives from them reads this first.
+	 * The registries are plain Maps read at event time; whatever derives from
+	 * them reads this first. Bumped only when a registration changes an answer
+	 * a reaction looked up since the last bump (the `#watched*` keys): a bump
+	 * re-checks every Trigger and Item, so bumping per registration made
+	 * mounting n items cost n².
 	 */
 	#keyedVersion = $state(0);
+	readonly #watchedItemIds = new Set<string>();
+	readonly #watchedIndexes = new Set<number>();
+	readonly #watchedTriggerIds = new Set<string>();
 	#listedIndexById = $derived.by(() => {
 		const ids = this.#props.itemIds;
 		return ids ? new Map(ids.map((id, index) => [id, index])) : null;
@@ -548,16 +554,51 @@ export class LightboxState {
 	/** Viewer index of the item with this `itemId`: mounted, or listed in `itemIds`. */
 	indexOfItemId(itemId: string): number | undefined {
 		void this.#keyedVersion;
+		if ($effect.tracking()) this.#watchedItemIds.add(itemId);
 		return this.#itemIndexById.get(itemId) ?? this.#listedIndexById?.get(itemId);
 	}
 
 	/** `itemId` of the item at this index: mounted, or listed in `itemIds`. */
 	itemIdAt(index: number): string | undefined {
 		void this.#keyedVersion;
+		if ($effect.tracking()) this.#watchedIndexes.add(index);
 		return this.#itemIdByIndex.get(index) ?? this.#props.itemIds?.[index];
 	}
 
+	/**
+	 * Runs `change` on the item maps, then bumps `#keyedVersion` if it changed
+	 * what a watched lookup of `itemId` or `index` returns. An item listed in
+	 * `itemIds` at its own index changes nothing.
+	 */
+	#changeItems(itemId: string, index: number, change: () => void): void {
+		untrack(() => {
+			const before = { index: this.indexOfItemId(itemId), itemId: this.itemIdAt(index) };
+			change();
+			if (
+				(this.#watchedItemIds.has(itemId) && this.indexOfItemId(itemId) !== before.index) ||
+				(this.#watchedIndexes.has(index) && this.itemIdAt(index) !== before.itemId)
+			) {
+				this.#notifyKeyed();
+			}
+		});
+	}
+
+	/** Bumps `#keyedVersion` if a reaction looked up a trigger `reg` serves. */
+	#notifyTriggerChange(reg: LightboxHandleTriggerRegistration): void {
+		const watched = this.#watchedTriggerIds;
+		if (watched.has(reg.itemId) || reg.overflowItemIds?.some((itemId) => watched.has(itemId))) {
+			this.#notifyKeyed();
+		}
+	}
+
+	/**
+	 * Every reaction that read the version is stale after this, so the
+	 * watched keys start over: each re-records what it reads when it reruns.
+	 */
 	#notifyKeyed(): void {
+		this.#watchedItemIds.clear();
+		this.#watchedIndexes.clear();
+		this.#watchedTriggerIds.clear();
 		untrack(() => (this.#keyedVersion += 1));
 	}
 
@@ -568,7 +609,7 @@ export class LightboxState {
 	 * index (and re-renders at it) inside that same flush.
 	 */
 	registerItemId(itemId: string, index: number): () => void {
-		untrack(() => {
+		this.#changeItems(itemId, index, () => {
 			const prevIndex = this.#itemIndexById.get(itemId);
 			if (DEV && prevIndex !== undefined && prevIndex !== index) {
 				console.warn(
@@ -594,13 +635,12 @@ export class LightboxState {
 					this.#position = { index, itemId };
 				}
 			}
-			this.#notifyKeyed();
 		});
-		return () => {
-			if (this.#itemIndexById.get(itemId) === index) this.#itemIndexById.delete(itemId);
-			if (this.#itemIdByIndex.get(index) === itemId) this.#itemIdByIndex.delete(index);
-			this.#notifyKeyed();
-		};
+		return () =>
+			this.#changeItems(itemId, index, () => {
+				if (this.#itemIndexById.get(itemId) === index) this.#itemIndexById.delete(itemId);
+				if (this.#itemIdByIndex.get(index) === itemId) this.#itemIdByIndex.delete(index);
+			});
 	}
 
 	#syncTrigger(reg: LightboxHandleTriggerRegistration): void {
@@ -627,7 +667,7 @@ export class LightboxState {
 		};
 		add(this.#keyedTriggers, reg.itemId);
 		reg.overflowItemIds?.forEach((itemId) => add(this.#overflowTriggers, itemId));
-		this.#notifyKeyed();
+		this.#notifyTriggerChange(reg);
 	}
 
 	#unsyncTrigger(reg: LightboxHandleTriggerRegistration): void {
@@ -641,7 +681,7 @@ export class LightboxState {
 		};
 		remove(this.#keyedTriggers, reg.itemId);
 		reg.overflowItemIds?.forEach((itemId) => remove(this.#overflowTriggers, itemId));
-		this.#notifyKeyed();
+		this.#notifyTriggerChange(reg);
 	}
 
 	/** Triggers inside the Root tree without a `handle` register here. */
@@ -661,6 +701,7 @@ export class LightboxState {
 	 */
 	findTrigger(itemId: string): LightboxTriggerMatch | null {
 		void this.#keyedVersion;
+		if ($effect.tracking()) this.#watchedTriggerIds.add(itemId);
 		const origin = this.openingTriggerElement;
 		const own = pickTriggerRegistration(this.#keyedTriggers.get(itemId), origin);
 		if (own?.element) return { element: own.element, image: own.image, standIn: false };
@@ -676,7 +717,6 @@ export class LightboxState {
 
 	/** The index whose trigger a close would land on right now. */
 	resolveCloseTriggerIndex(): number {
-		void this.#keyedVersion;
 		return resolveTriggerIndex(
 			this.activeIndex,
 			this.morphTo,
